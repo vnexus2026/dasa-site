@@ -1,3 +1,10 @@
+/* 重新整理回到最上面；按上一頁還是回到原本的位置 */
+if (performance.getEntriesByType('navigation')[0]?.type === 'reload') {
+  history.scrollRestoration = 'manual';
+  if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+  scrollTo({ top: 0, behavior: 'instant' });
+  addEventListener('load', () => setTimeout(() => { history.scrollRestoration = 'auto'; }, 300));
+}
 const ROOT = document.currentScript.src.replace(/assets\/site\.js.*$/, '');
 /* ========== 平常會改的東西都在這 ========== */
 const FANS = { youtube: 20500, tiktok: 8400, instagram: 4435, twitch: 1733, x: 1400 };  // 粉絲數
