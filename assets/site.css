@@ -465,7 +465,7 @@ tbody tr{border-color:var(--line)!important}
   .whotx{grid-template-columns:1fr;gap:14px;margin-bottom:28px}.whotx .lead{font-size:18px}.whotx .say{font-size:19px}
   .games{flex-direction:column;height:auto;gap:10px}
   .games li,.games li.on{flex:none;height:190px}
-  .games img{width:112%;height:auto;aspect-ratio:9/16;filter:none}
+  .games img{width:104%;height:auto;aspect-ratio:9/16;filter:none;transform:translate(-50%,-39%)}
   .games a::after{background:linear-gradient(transparent 20%,rgba(11,15,23,.93) 78%)}
   .games .tx{left:18px;right:18px;bottom:16px}.games h3,.games .on h3{font-size:27px;color:var(--gold)}
   .games .mo{width:auto;height:auto;opacity:1}.games p{font-size:16px;margin-top:2px}.games .go2{display:none}
