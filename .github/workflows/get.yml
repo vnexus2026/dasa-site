@@ -9,8 +9,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: |
           g(){ curl -sSL -m 40 -A "Mozilla/5.0" -o "$1" "$2" -w "$1 %{http_code} %{content_type}\n" | tee -a log.txt || true; }
-          g aver.png "https://www.avermedia.com/tw/files/large/3eb720d8384c671ebbc75e004081bb1f.png"
-          g tb.svg "https://cdn.shopify.com/s/files/1/0556/5795/5430/files/turtle-beach-desktop-logo.svg?v=1705546576"
-          g lapo.jpg "https://cdn-general.cybassets.com/media/W1siZiIsIjE5NzQwL2F0dGFjaGVkX3Bob3Rvcy8xNzI1MzMzMDgzXzA5MDNsb2dvLmpwZy5qcGVnIl1d.jpeg?sha=29a57c5c1ce70b24"
-          g bean.avif "https://img.1shop.tw/QjJlypL5z0vDrO7Rb8ekdG29/ZOaL8DPWY6LRLmO1l92ExyG0/original-2.jpg.avif"
+          g gc311.png "https://cdn.shopify.com/s/files/1/0707/6073/files/1000x1000_66063c5e-af8f-4c04-aadf-ed6b6c3e0a71.png?v=1776766519&width=600"
+          g stealth.png "https://cdn.shopify.com/s/files/1/0556/5795/5430/files/TB_VariantImage_Stealth_700_XB_Cobalt_1106x840_c2dc8a3a-e4e5-431f-ab46-685248d6713d.png?v=1723479924&width=800"
+          g lapo-pd.jpg "https://cdn-general.cybassets.com/media/W1siZiIsIjE5NzQwL3Byb2R1Y3RzLzM4ODU5MDQ5LzE2ODQ0MDA1NjBfMTM1ZDFjOWU2MmIxMzYwZmEzZmIuanBlZyJdLFsicCIsInRodW1iIiwiMjA0OHgyMDQ4Il1d.jpeg?sha=9e667f639ab6f9b1"
           git add -A; git -c user.name=Claude -c user.email=noreply@anthropic.com commit -qm files; git push -q
