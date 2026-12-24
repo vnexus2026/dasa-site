@@ -477,3 +477,19 @@ document.querySelectorAll('dl.faq').forEach((dl, n) => {
   dl.classList.add('md'); show(rows[0]);
   wide.addEventListener('change', () => { if (wide.matches && !dl.querySelector('.on')) show(rows[0]); });
 });
+
+/* 老六點那格：狙擊鏡跟著滑鼠，沒滑鼠就自己慢慢掃 */
+{
+  const c = document.querySelector('.p-rat a');
+  if (c) {
+    const at = (x, y) => { c.style.setProperty('--sx', x + '%'); c.style.setProperty('--sy', y + '%'); };
+    let own = true, seen = false;
+    c.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; own = false; const r = c.getBoundingClientRect(); at((e.clientX - r.left) / r.width * 100, (e.clientY - r.top) / r.height * 100); });
+    c.addEventListener('pointerleave', () => { own = true; });
+    new IntersectionObserver(([e]) => { seen = e.isIntersecting; }).observe(c);
+    if (!matchMedia('(prefers-reduced-motion:reduce)').matches) (function f(t) { if (own && seen) at(66 + 13 * Math.sin(t / 1700), 27 + 5 * Math.sin(t / 1100)); requestAnimationFrame(f); })(0);
+  }
+}
+
+/* Dasa是誰：滑到哪個遊戲就展開哪個 */
+document.querySelectorAll('.games li').forEach((li, i, all) => ['pointerenter', 'focusin'].forEach(ev => li.addEventListener(ev, () => all.forEach(x => x.classList.toggle('on', x === li)))));

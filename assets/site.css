@@ -385,6 +385,92 @@ tbody tr{border-color:var(--line)!important}
 .faq.md dd div{border:0;padding:0}
 @media(max-width:760px){.faq.md div:not([data-k])>dd>.k{display:none}}
 
+/* 訂閱Dasa可以做什麼：四格 */
+.perks{display:grid;grid-template-columns:repeat(12,1fr);gap:18px;list-style:none;padding:0;margin:0}
+.p-live,.p-pals{grid-column:span 7}.p-short,.p-rat{grid-column:span 5}
+.perks a,.perks button{display:block;width:100%;height:400px;position:relative;overflow:hidden;border:0;padding:0;color:#fff;font:inherit;text-align:left;cursor:pointer;isolation:isolate}
+.perks a:focus-visible{outline:3px solid #8cc2ff;outline-offset:3px}
+.perks .art{position:absolute;inset:0;z-index:-1}.perks .art img{position:absolute;display:block;transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+.perks .tx{position:absolute;left:30px;right:30px;bottom:28px}
+.perks h3{font-size:clamp(28px,3vw,40px);line-height:1.2;font-weight:900}
+.perks p{margin-top:8px;font-size:17px;line-height:1.6;color:#eef1f6}
+.go2{display:inline-block;margin-top:16px;padding:8px 18px;background:#fff;color:var(--ink);font-weight:900;font-size:16px;border-radius:4px;transition:background .15s}
+.perks a:hover .go2{background:var(--gold)}
+.p-live a{background:#b81c24}
+.p-live .art::before{content:"DASA";position:absolute;left:18px;top:14px;font:400 250px/1 var(--big);color:#9a141c;letter-spacing:0}
+.p-live .art img{right:-165px;bottom:-150px;height:138%;width:auto;max-width:none;transform-origin:60% 100%}
+.p-live a:hover img{transform:scale(1.05) rotate(-1.5deg)}
+.p-live .tx,.p-pals .tx{right:52%}
+.p-live h3,.p-pals h3{font-size:clamp(34px,4vw,54px);line-height:1.12}
+.p-short a{background:#0b0f17}
+.p-short .art img{width:172px;aspect-ratio:9/16;object-fit:cover;top:26px;left:50%;margin-left:-86px;box-shadow:0 10px 30px rgba(0,0,0,.6)}
+.p-short .art img:nth-child(1){transform:translateX(-112px) rotate(-10deg)}
+.p-short .art img:nth-child(2){transform:translateX(112px) rotate(10deg)}
+.p-short .art img:nth-child(3){transform:translateY(-6px)}
+.p-short a:hover img:nth-child(1){transform:translateX(-148px) translateY(6px) rotate(-15deg)}
+.p-short a:hover img:nth-child(2){transform:translateX(148px) translateY(6px) rotate(15deg)}
+.p-short a:hover img:nth-child(3){transform:translateY(-14px) scale(1.05)}
+.p-short .art::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 30%,rgba(11,15,23,.94) 66%)}
+.p-rat a{background:#0b0f17;--sx:62%;--sy:32%}
+.p-rat .art img{inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 47%;transition:none}
+.p-rat .art img:nth-child(1){filter:brightness(.3) saturate(.5)}
+.p-rat .art img:nth-child(2){clip-path:circle(92px at var(--sx) var(--sy))}
+.p-rat .art::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 46%,rgba(11,15,23,.86) 72%)}
+.p-rat i{position:absolute;z-index:1;left:var(--sx);top:var(--sy);width:190px;height:190px;margin:-95px;border:4px solid #fff;border-radius:50%;background:linear-gradient(#e0262d,#e0262d) 50% 50%/2px 60px no-repeat,linear-gradient(#e0262d,#e0262d) 50% 50%/60px 2px no-repeat}
+.p-pals a{background:#3b3fae}
+.p-pals .art::before{content:"";position:absolute;right:0;top:0;bottom:0;width:62%;background:#5a5fe0;clip-path:polygon(24% 0,100% 0,100% 100%,0 100%)}
+.p-pals .art img{bottom:0;width:auto;max-width:none;transform-origin:50% 100%}
+.p-pals .art img:nth-child(1){height:300px;right:150px}
+.p-pals .art img:nth-child(2){height:290px;right:-72px}
+.p-pals .art img:nth-child(3){height:235px;right:44px}
+.p-pals a:hover img:nth-child(1){transform:translateY(-14px)}
+.p-pals a:hover img:nth-child(2){transform:translateY(-8px)}
+.p-pals a:hover img:nth-child(3){transform:scale(1.07)}
+.p-pals p{max-width:12.5em}
+@media(max-width:1000px){
+  .perks li{grid-column:span 6}.p-live,.p-pals{grid-column:1/-1!important}
+  .perks .tx{left:24px;right:24px;bottom:24px}
+}
+@media(max-width:760px){
+  .perks{gap:12px}.perks li{grid-column:1/-1}.perks a{height:350px}
+  .perks h3{font-size:27px}.p-live h3{font-size:31px}.perks p{font-size:16px}
+  .p-live .art::before{font-size:150px}
+  .p-live .art img{height:108%;right:-150px;bottom:-40px}
+  .p-rat .art img:nth-child(2){clip-path:circle(66px at var(--sx) var(--sy))}.p-rat i{width:138px;height:138px;margin:-69px}
+  .p-pals a{height:420px}.p-pals .tx{top:24px;bottom:auto;right:24px}.p-pals h3{font-size:31px}.p-pals h3 br{display:none}.p-pals p{max-width:none}
+  .p-pals .art::before{width:100%;top:42%;clip-path:polygon(0 18%,100% 0,100% 100%,0 100%)}
+  .p-pals .art img:nth-child(1){height:215px;right:auto;left:-42px}.p-pals .art img:nth-child(2){height:210px;right:-52px}.p-pals .art img:nth-child(3){height:180px;right:50%;margin-right:-98px}
+}
+
+/* Dasa是誰：四個遊戲，滑過展開 */
+.whotx{display:grid;grid-template-columns:4fr 7fr;gap:24px 56px;align-items:start;margin-bottom:44px}
+.whotx .lead{font-size:21px;font-weight:700;line-height:1.75;color:#f4f6fa;margin:6px 0 0}
+.whotx .say{margin-top:18px;color:var(--gold);font-weight:900;font-size:22px;line-height:1.5}
+.games{display:flex;gap:12px;list-style:none;margin:0;padding:0;height:430px}
+.games li{flex:1 1 0;min-width:0;transition:flex-grow .45s cubic-bezier(.2,.8,.2,1)}
+.games li.on{flex-grow:3}
+.games a{display:block;position:relative;height:100%;overflow:hidden;color:#fff;background:var(--ink2)}
+.games a:focus-visible{outline:3px solid #8cc2ff;outline-offset:3px}
+.games img{position:absolute;left:50%;top:50%;width:620px;height:1102px;max-width:none;object-fit:cover;transform:translate(-50%,-49%);filter:brightness(.55) saturate(.6);transition:filter .35s}
+.games .on img{filter:none}
+.games a::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 40%,rgba(11,15,23,.92) 82%)}
+.games .tx{position:absolute;z-index:1;left:22px;right:22px;bottom:22px}
+.games h3{font-size:26px;line-height:1.2;white-space:nowrap;transition:font-size .3s}
+.games .on h3{font-size:42px;color:var(--gold)}
+.games .mo{width:480px;height:0;opacity:0;overflow:hidden}
+.games .on .mo{height:auto;opacity:1;transition:opacity .3s .15s}
+.games p{margin-top:8px;font-size:18px;color:#fff}
+@media(max-width:1000px){.games .mo{width:300px}.games h3{font-size:20px}.games .on h3{font-size:32px}.games .tx{left:14px;right:14px}}
+@media(max-width:760px){
+  .whotx{grid-template-columns:1fr;gap:14px;margin-bottom:28px}.whotx .lead{font-size:18px}.whotx .say{font-size:19px}
+  .games{flex-direction:column;height:auto;gap:10px}
+  .games li,.games li.on{flex:none;height:190px}
+  .games img{width:112%;height:auto;aspect-ratio:9/16;filter:none}
+  .games a::after{background:linear-gradient(transparent 20%,rgba(11,15,23,.93) 78%)}
+  .games .tx{left:18px;right:18px;bottom:16px}.games h3,.games .on h3{font-size:27px;color:var(--gold)}
+  .games .mo{width:auto;height:auto;opacity:1}.games p{font-size:16px;margin-top:2px}.games .go2{display:none}
+}
+
 /* 新企劃、轉盤 */
 .inner{padding:140px 0 96px}
 .soon{margin:40px 0 36px}
