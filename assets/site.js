@@ -1,0 +1,446 @@
+const ROOT = document.currentScript.src.replace(/assets\/site\.js.*$/, '');
+/* ========== 平常會改的東西都在這 ========== */
+const FANS = { youtube: 20500, tiktok: 8400, instagram: 4435, twitch: 1733, x: 1400 };  // 粉絲數
+const START_PAGE = 'home';  // 打開時先顯示哪一頁：home / business / soon / roulette
+const BG_VIDEO = [ROOT + 'hero_d.mp4', ROOT + 'hero_m.mp4'];  // 首屏背景影片：電腦版（橫式）、手機版（直式）
+const SLOTS = [  // 常開台時段：開始、結束、說明、是否只有平日
+  [10.5, 12, '平日白天', true], [14, 17, '平日下午', true], [22, 23.5, '晚上', false]
+];
+// 卡池：影片ID、觀看數（萬）、標題。UR 30萬以上、SSR 15萬以上、SR 10萬以上，其他是 R
+const POOL = [
+  ['kGN6BllNnEA',52,'把幻象玩到極致，幻象飛船融入術'],['Qt0MuilX_y8',47,'給你看看第三人稱玩法的APEX'],['BpPkshUocjo',44,'躲貓貓高手都在民間…'],
+  ['UcTEAVT1gfg',38,'教你如何用幻象面壁思過法上分'],['AQYr-_VGZ9g',32,'當隊友是ㄆ友'],['mcHCtouCPjM',31,'氣球上分法！'],
+  ['NpIoEo2fr_o',23,'新手應該要會的三種配槍法'],['M1HS49S8Lj0',20,'瘋狂瑪吉大玉螺旋丸'],['CiXDw0hqpuM',19,'隊友在狗我們在屁話'],['qG7Ksf1Cs4w',19,'頂獵炸彈跳真的有用了'],
+  ['zuFFOrf_PWo',17,'精修繪畫大師怎麼輸'],['kHwCcoVKc5g',17,'幻象戰地記者為您報導會戰現況'],['3NSUDCx_qGw',17,'暗碼士虛空空氣牆戰法'],['8kY8BL5anDo',16,'黃雀峽谷老六通道'],
+  ['5hWxkblzh0Q',16,'APEX重生台隱形術示範給你看'],['Bib9IugRXLA',15,'老六點位缺德洞，有誰能比我缺德'],
+  ['Je5QmcM22uQ',14,'隊友喜歡吃臭臭溝'],['9LUAdfSXmAw',14,'一失足成千古恨'],['VyleE4OxHdo',13,'會被愚人節活動笑死'],['FDCiKEGYqFk',12,'不講武德卑鄙源之柱'],
+  ['hr2shR8yXSI',12,'如何用變幻Q讓生命線崩潰'],['sS6tvtzcn48',11,'歡迎光臨峽谷小市~'],['j-MvqcV-LtA',11,'一張卡價值一台車？超框包開盒!'],['qA2sWY6X_9c',11,'用Apex玩星際大戰'],
+  ['kkbRXxnZqc8',10,'歡迎來到國家地理頻道'],['2OIuKFRdKcI',10,'自古CT不抬頭'],['0iFfMTDfeLE',10,'EA沒在做事讓我繼續玩地鼠'],
+  ['1X2C52FpvyM',9.4,'我是買遊戲王卡還是在打大老二？'],['zbE5VKsZRPc',2.4,'第三十三式－狙高臨下之術'],['aymWkTd-STY',2.1,'工程師要加班囉!!!'],['rjgp9e5VtXk',2.1,'你們怎麼可以侮辱藝術品!'],
+  ['9ajbXlfMvz8',2,'APEX變恐怖遊戲啦!!'],['L6PZQPMawlk',1.6,'左邊數來第三根!!!'],['ZsRdaHmkOx4',1,'老婆餅真好吃'],['2ZEeFP8ZoLo',.58,'這個APEX是 尛'],['wTvwlPxjebQ',.34,'寶可夢三十週年 RGB!!!']
+];
+/* ========================================== */
+
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const thumb = id => `https://i.ytimg.com/vi/${id}/oar2.jpg`, link = id => `https://www.youtube.com/shorts/${id}`;
+const views = n => n >= 1 ? n + ' 萬' : Math.round(n * 10000).toLocaleString('en-US');
+const rank = n => n >= 30 ? 'UR' : n >= 15 ? 'SSR' : n >= 10 ? 'SR' : 'R';
+
+/* 數字 */
+const total = Object.values(FANS).reduce((a, b) => a + b, 0);
+$$('[data-total]').forEach(e => e.textContent = (Math.floor(total / 1000) * 1000).toLocaleString('en-US') + '+');
+$$('[data-fans]').forEach(e => e.textContent = FANS[e.dataset.fans].toLocaleString('en-US'));
+$('#year').textContent = new Date().getFullYear();
+
+/* 縮圖服務掛掉時自動改抓原圖 */
+$$('img[data-raw]').forEach(img => {
+  const fallback = () => { img.src = img.dataset.raw; };
+  if (img.complete && !img.naturalWidth && img.loading !== 'lazy') fallback();
+  else img.addEventListener('error', fallback, { once: true });
+});
+
+/* 去背遮罩：照著立繪描的輪廓 */
+const MASK = 'M6,680 0,688 0,998 86,998 89,952 95,934 94,928 94,900 98,880 102,872 104,860 108,850 108,839 114,816 114,802 108,811 105,809 106,767 105,752 104,752 103,773 102,775 99,775 95,752 68,708 63,693 61,693 61,704 59,705 52,698 42,694 42,688 47,686 46,684 24,682 8,688 7,680zM268,0 269,43 271,53 270,60 257,62 227,78 212,80 202,87 192,98 184,111 178,128 177,143 174,146 158,146 141,143 104,123 104,129 109,143 117,172 126,196 127,207 131,218 133,226 139,236 139,241 134,253 130,274 130,305 132,305 133,273 141,244 144,245 158,264 158,272 156,282 154,300 151,302 151,309 153,316 153,336 148,338 143,338 143,339 151,341 154,345 161,377 164,378 166,384 167,398 160,412 152,414 152,416 161,416 168,411 176,407 179,419 181,443 188,459 188,466 203,466 209,456 212,454 222,477 225,473 227,461 229,461 239,475 240,475 241,472 243,472 243,470 239,464 236,457 236,448 239,449 242,455 248,457 246,450 251,444 253,444 253,448 255,448 257,452 266,473 256,523 235,558 199,647 182,682 172,728 169,758 169,836 170,843 177,860 177,866 170,877 170,888 180,926 179,936 181,945 185,998 434,998 442,840 460,799 456,735 463,723 544,878 562,998 663,998 620,918 618,907 606,891 598,877 584,844 540,761 521,732 491,702 487,688 483,689 482,686 475,684 470,675 465,673 466,662 476,664 480,659 481,650 474,640 473,636 471,638 466,646 464,664 456,664 450,657 446,650 446,640 454,590 456,559 455,540 451,509 443,488 422,448 410,446 406,443 404,426 409,414 401,414 398,411 395,395 396,378 398,370 400,366 403,366 405,370 403,361 404,336 406,329 412,327 412,307 415,305 420,311 424,311 424,309 417,300 414,290 414,280 416,277 417,264 420,262 423,264 425,259 421,256 419,247 417,200 420,199 428,216 429,228 428,254 431,248 435,227 434,212 429,185 409,145 402,138 403,132 412,134 421,130 423,127 417,128 408,127 394,119 385,103 379,89 365,70 358,64 330,20 319,8 309,4 308,0zM221,87 220,93 186,142 178,145 179,131 186,111 192,102 205,89 217,85z';
+document.documentElement.style.setProperty('--m', `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 1000' preserveAspectRatio='none'><filter id='f'><feGaussianBlur stdDeviation='.7'/></filter><path filter='url(#f)' fill-rule='evenodd' d='${MASK}'/></svg>`)}")`);
+
+/* 分頁 */
+const PAGES = ['home', 'business', 'soon', 'roulette'], SOLO = document.body.dataset.page;  // SOLO：分頁版每頁一個網址
+let current = SOLO || START_PAGE;
+const nav = $('#nav');
+const paintNav = () => nav.classList.toggle('solid', current !== 'business' || window.scrollY > 60);
+function show(id) {
+  if (!PAGES.includes(id)) id = 'home';
+  $$('.page').forEach(p => p.classList.toggle('on', p.id === 'p-' + id));
+  $$('.nav li button').forEach(b => b.dataset.go === id ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+  window.scrollTo({ top: 0, behavior: 'instant' });
+  current = id; paintNav();
+  if (id === 'roulette' && wheel) wheel.draw();
+}
+window.addEventListener('scroll', paintNav, { passive: true });
+if (SOLO) paintNav(); else document.addEventListener('click', e => {
+  const go = e.target.closest('[data-go]');
+  if (!go) return;
+  const id = go.dataset.go;
+  if (id !== current && window.top === window) { try { history.pushState({ id }, '', '#' + id); } catch (_) {} }
+  show(id);
+});
+if (!SOLO) window.addEventListener('popstate', e => show((e.state && e.state.id) || location.hash.slice(1) || START_PAGE));
+
+/* 星星：抽到好卡時噴出來 */
+function star(c, x, y, r, a, color) {
+  c.beginPath();
+  for (let i = 0; i < 10; i++) { const q = a + i * Math.PI / 5, k = i % 2 ? r * .46 : r; c.lineTo(x + Math.cos(q) * k, y + Math.sin(q) * k); }
+  c.closePath(); c.fillStyle = color; c.fill();
+}
+function field(cv) {
+  const c = cv.getContext('2d'); let w = 0, h = 0, seen = true;
+  const fit = () => { const d = Math.min(devicePixelRatio || 1, 2); w = cv.clientWidth; h = cv.clientHeight; cv.width = w * d; cv.height = h * d; c.setTransform(d, 0, 0, d, 0, 0); };
+  fit(); window.addEventListener('resize', fit);
+  new IntersectionObserver(([x]) => seen = x.isIntersecting).observe(cv);
+  return { c, fit, get w() { return w; }, get h() { return h; }, get seen() { return seen; } };
+}
+
+/* 首屏背景影片：靜音循環，捲走或切分頁就暫停 */
+(() => {
+  const v = $('#bgv'), btn = $('#hold'); let hold = false, seen = true;
+  if (!v || calm || !BG_VIDEO[0]) return;
+  const go = () => { if (hold || !seen) v.pause(); else v.play().catch(() => {}); };
+  v.muted = true;
+  v.addEventListener('playing', () => { v.classList.add('on'); btn.hidden = false; });
+  const load = () => { v.src = BG_VIDEO[innerWidth < 760 ? 1 : 0]; new IntersectionObserver(([x]) => { seen = x.isIntersecting; go(); }).observe($('#hero')); };
+  document.readyState === 'complete' ? load() : window.addEventListener('load', load);
+  btn.addEventListener('click', () => { hold = !hold; btn.classList.toggle('off', hold); btn.setAttribute('aria-label', hold ? '播放背景影片' : '暫停背景影片'); go(); });
+})();
+
+/* 拆包 */
+const burst = $('#burst') && (() => {
+  const f = field($('#burst')); let p = [], on = false;
+  const tick = () => {
+    f.c.clearRect(0, 0, f.w, f.h);
+    p = p.filter(o => (o.l -= .014) > 0);
+    p.forEach(o => { o.x += o.dx; o.y += o.dy; o.dy += .16; o.dx *= .99; o.a += .06; f.c.globalAlpha = Math.min(1, o.l * 1.6); star(f.c, o.x, o.y, o.r, o.a, o.k); });
+    if (p.length) requestAnimationFrame(tick); else { on = false; f.c.clearRect(0, 0, f.w, f.h); }
+  };
+  return (node, colors, n) => {
+    if (calm) return;
+    const a = node.getBoundingClientRect(), b = $('#burst').getBoundingClientRect(); f.fit();
+    for (let i = 0; i < n; i++) { const q = Math.random() * 6.3, v = 4 + Math.random() * 9; p.push({ x: a.left - b.left + a.width / 2, y: a.top - b.top + a.height * .38, dx: Math.cos(q) * v, dy: Math.sin(q) * v - 3, r: 4 + Math.random() * 11, a: q, l: 1, k: colors[i % colors.length] }); }
+    if (!on) { on = true; tick(); }
+  };
+})();
+const SPARK = { UR: ['#ff5f6d', '#ffc371', '#7dffb0', '#6fb7ff', '#d28bff'], SSR: ['#f7c66b', '#fff1c4'], SR: ['#8cc2ff', '#e6f2ff'] };
+const count = r => POOL.filter(c => rank(c[1]) === r).length;
+if ($('#odds')) [['UR', '30 萬觀看以上'], ['SSR', '15 萬以上'], ['SR', '10 萬以上'], ['R', '其他好料']].forEach(([r, t]) => { const s = el('span'); s.append(el('b', '', r), `${t}，${count(r)} 張`); $('#odds').append(s); });
+
+function drawCards() {
+  const pick = (test, not) => { const c = POOL.filter(x => test(rank(x[1])) && !not.includes(x)); return c[Math.floor(Math.random() * c.length)]; };
+  const roll = () => { const n = Math.random(); return n < .1 ? 'UR' : n < .32 ? 'SSR' : n < .62 ? 'SR' : 'R'; };
+  const out = [];
+  for (let i = 0; i < 2; i++) { const r = roll(); out.push(pick(x => x === r, out)); }
+  const n = Math.random(), top = n < .24 ? 'UR' : n < .6 ? 'SSR' : 'SR';
+  out.push(pick(x => x === top, out));
+  return out;
+}
+let busy = false;
+async function openPack() {
+  if (busy) return; busy = true;
+  const pack = $('#pack'), box = $('#cards'), wait = ms => new Promise(r => setTimeout(r, calm ? 0 : ms));
+  $('#again').disabled = true;
+  if (box.classList.contains('on')) { box.classList.remove('on'); pack.classList.remove('open'); pack.style.display = ''; await wait(260); }
+  const got = drawCards();
+  got.forEach(c => { new Image().src = thumb(c[0]); });
+  pack.classList.add('open'); await wait(480);
+  box.replaceChildren(...got.map(([id, n, t], i) => {
+    const r = rank(n), card = el('div', 'card ' + r), a = el('a', 'flip'), face = el('span', 'face'), img = el('img');
+    card.style.setProperty('--r', (i - 1) * 14 + 'deg');
+    a.href = link(id); a.target = '_blank'; a.rel = 'noopener'; a.setAttribute('aria-label', `${r}：${t}，${views(n)}次觀看，到 YouTube 看`);
+    img.src = thumb(id); img.alt = ''; img.onerror = () => { img.onerror = null; img.src = `https://i.ytimg.com/vi/${id}/hqdefault.jpg`; };
+    face.append(img, el('span', 'rar', r)); a.append(face, el('span', 'back', 'DASA'));
+    const p = el('p'); p.append(el('b', '', views(n)), ' 次觀看');
+    card.append(a, el('h3', '', t), p);
+    card.addEventListener('pointermove', e => {
+      if (calm || e.pointerType === 'touch') return;
+      const b = a.getBoundingClientRect(), x = (e.clientX - b.left) / b.width, y = (e.clientY - b.top) / b.height;
+      card.classList.add('live');
+      card.style.setProperty('--ry', (x - .5) * 26 + 'deg'); card.style.setProperty('--rx', (.5 - y) * 20 + 'deg');
+      card.style.setProperty('--gx', x * 100 + '%'); card.style.setProperty('--gy', y * 100 + '%');
+    });
+    card.addEventListener('pointerleave', () => { card.classList.remove('live'); ['--ry', '--rx', '--gx', '--gy'].forEach(k => card.style.removeProperty(k)); });
+    return card;
+  }));
+  box.classList.add('on'); box.scrollLeft = 0; await wait(650); pack.style.display = 'none';
+  for (const card of box.children) {
+    card.classList.add('up'); await wait(380);
+    const r = card.classList[1];
+    if (SPARK[r]) burst(card, SPARK[r], r === 'UR' ? 70 : r === 'SSR' ? 34 : 14);
+    await wait(r === 'UR' ? 420 : 160);
+  }
+  $('#said').textContent = '抽到 ' + got.map(c => `${rank(c[1])} ${c[2]}`).join('、');
+  $('#again').textContent = '再拆一包'; $('#again').disabled = false; $('#noluck').hidden = false; busy = false;
+}
+if ($('#pack')) { $('#pack').addEventListener('click', openPack); $('#again').addEventListener('click', openPack); }
+
+/* 開台時間 */
+$('#bar') && (() => {
+  const bar = $('#bar'), pos = h => (h - 10) / 14 * 100, hm = h => `${Math.floor(h)}:${String(Math.round(h % 1 * 60)).padStart(2, '0')}`;
+  SLOTS.forEach(([a, b, t], i) => {
+    const s = el('span'); s.style.left = pos(a) + '%'; s.style.width = pos(b) - pos(a) + '%';
+    const x = el('bdi', '', `${hm(a)}–${hm(b)}`); if (i === SLOTS.length - 1) s.style.direction = 'rtl';
+    s.append(x, el('small', '', t)); bar.append(s);
+  });
+  const mark = el('i'); mark.title = '現在'; bar.append(mark);
+  const tick = () => {
+    const d = new Date(Date.now() + (new Date().getTimezoneOffset() + 480) * 6e4), h = d.getHours() + d.getMinutes() / 60, work = d.getDay() % 6 !== 0;
+    mark.hidden = h < 10; mark.style.left = pos(h) + '%';
+    const hot = SLOTS.some(([a, b, , w]) => h >= a && h < b && (!w || work));
+    if (hot) { const p = $('#live'); p.replaceChildren(el('b', '', '現在就是常開台的時段'), '，'); const a = el('a', '', '去頻道看看有沒有開'); a.href = 'https://www.youtube.com/@ApexDasa/live'; a.target = '_blank'; a.rel = 'noopener'; a.style.textDecoration = 'underline'; p.append(a); }
+    else $('#live').textContent = '不定時出現，想即時收到通知就加入 DC';
+  };
+  tick(); setInterval(tick, 6e4);
+})();
+
+/* 朋朋選角面板：捲到時登場一次 */
+(() => {
+  const box = $('#pals'); if (!box || calm || !('IntersectionObserver' in window)) return;
+  box.classList.add('wait');
+  const io = new IntersectionObserver(([x]) => {
+    if (!x.isIntersecting) return; io.disconnect();
+    box.classList.add('go'); requestAnimationFrame(() => box.classList.remove('wait'));
+    setTimeout(() => box.classList.remove('go'), 1500);
+  }, { threshold: .12 });
+  io.observe(box);
+})();
+
+/* 工商頁：表現最好的影片 */
+if ($('#tops')) $('#tops').replaceChildren();
+if ($('#tops')) POOL.slice(0, 6).forEach(([id, n, t]) => {
+  const a = el('a'), i = el('img'); a.href = link(id); a.target = '_blank'; a.rel = 'noopener';
+  i.src = thumb(id); i.loading = 'lazy'; i.alt = ''; a.append(i, el('span', 'num', views(n)), el('p', '', t)); $('#tops').append(a);
+});
+
+/* 複製文字 */
+async function clip(text) {
+  const was = document.activeElement;
+  try { await navigator.clipboard.writeText(text); return true; } catch (_) {}
+  const t = el('textarea'); t.value = text; t.style.cssText = 'position:fixed;opacity:0'; document.body.append(t); t.select();
+  let ok = false; try { ok = document.execCommand('copy'); } catch (_) {}
+  t.remove(); was && was.focus && was.focus(); return ok;
+}
+
+/* 工商頁：合作信 */
+const MAIL = 'apex.dasa@gmail.com';
+$$('[data-chips]').forEach(box => {
+  const items = box.textContent.split(','); box.textContent = '';
+  items.forEach(t => { const l = el('label'), i = el('input'); i.type = box.dataset.type; i.name = box.dataset.chips; i.value = t; l.append(i, el('span', '', t)); box.append(l); });
+});
+const brief = $('#brief');
+if (brief) {
+function writeLetter() {
+  const f = new FormData(brief), who = (f.get('who') || '').trim(), what = f.get('what'), how = f.getAll('how'), date = f.get('date'), more = (f.get('more') || '').trim();
+  const ask = how.filter(h => h !== '想聽Dasa建議');
+  const parts = [
+    'Hi Dasa，\n\n我們是', [who || '（品牌名稱）', !who], '，想推廣', [what === '其他' ? '我們的產品' : what || '（產品類型）', !what],
+    '，', ask.length ? '想跟你合作' : how.length ? '' : '想跟你合作', ask.length ? [ask.join('、'), false] : how.length ? '合作方式想聽聽你的建議' : ['（合作方式）', true],
+    ask.length && how.length > ask.length ? '，也想聽聽你的建議' : '', '。\n預計上線時間：', [date || '（時間）', !date], more ? '\n\n' + more : '', '\n\n方便的話請提供報價和檔期，謝謝！'
+  ];
+  const subject = `合作邀約：${who || '（品牌名稱）'} × Dasa`, body = parts.map(p => Array.isArray(p) ? p[0] : p).join('');
+  $('#subj').textContent = subject;
+  $('#body').replaceChildren(...parts.map(p => Array.isArray(p) && p[1] ? el('mark', '', p[0]) : Array.isArray(p) ? p[0] : p));
+  const s = encodeURIComponent(subject), b = encodeURIComponent(body);
+  $('#mailto').href = `mailto:${MAIL}?subject=${s}&body=${encodeURIComponent(body.replace(/\n/g, '\r\n'))}`;
+  $('#gmail').href = `https://mail.google.com/mail/?view=cm&fs=1&to=${MAIL}&su=${s}&body=${b}`;
+  return `${subject}\n\n${body}`;
+}
+brief.addEventListener('input', writeLetter); brief.addEventListener('submit', e => e.preventDefault()); writeLetter();
+$('#copy').addEventListener('click', async e => { const btn = e.currentTarget, ok = await clip(writeLetter()); btn.textContent = ok ? '已複製' : '請手動選取'; setTimeout(() => btn.textContent = '複製全文', 1800); });
+}
+
+
+/* ==================== 轉盤 ==================== */
+const wheel = $('#disc') && (() => {
+  // 題目：名稱、選項。想改預設內容改這裡
+  const SETS = {
+    dare: ['挑戰', '跳碎片,只拿小幫手,禁止開大絕,白給一場,抽一個觀眾打,只能用霰彈槍,只拿手雷,雙狙到底'],
+    land: ['跳哪裡', '跟最多人跳,航線第一個點,航線最後一個點,地圖正中間,沒人要去的角落,跟隔壁隊一起跳,離隊友最遠的房子,隊友說了算'],
+    hero: ['抽角色', '邦加羅爾,轟哥,艾許,瘋狂瑪吉,彈道,腐蝕,華森,蕾帕特,摧化姬,尋血犬,暗碼士,瓦爾基里,席爾,萬塔捷,雀影,辛烷,探路者,惡靈,亡靈,天際線,變幻,艾瑟兒,直布羅陀,生命線,幻象,羅芭,紐卡索,導管'],
+    guns: ['抽武器', 'R-301,平行步槍,哈博克,汗洛,死敵,專注,L-STAR,噴火槍,狂暴,30-30,博切克弓,G7 斥候,三重擊,P2020,RE-45,小幫手,轉換者,CAR,獵獸,R-99,電能衝鋒槍,EVA-8,獒犬,莫三比克,和平使者,電能步槍,克萊博,長弓,哨兵'],
+    pack: ['拆哪包', '寶可夢卡,遊戲王卡,航海王卡,先忍住,再加一包,叫觀眾選,借隊友的陽壽拆,拆最貴那包'],
+    crew: ['抽觀眾', '']
+  };
+  const FULL = 80, INKS = ['#e0262d', '#131b2b', '#9d141b', '#24324e'], TAU = Math.PI * 2, MAX = 300;
+  const disc = $('#disc'), rim = $('#rim'), c = disc.getContext('2d'), q = rim.getContext('2d'), ptr = $('#ptr'), list = $('#optList'), win = $('#win');
+  const fresh = k => SETS[k][1].split(',').filter(Boolean).map(t => ({ t, w: 1 }));
+  const S = { set: 'dare', lists: {}, drop: false, snd: true, pace: '5200', life: FULL, log: [] };
+  try {
+    const old = JSON.parse(localStorage.getItem('dasa-wheel') || 'null'), now = JSON.parse(localStorage.getItem('dasa-wheel2') || 'null');
+    if (now && SETS[now.set]) Object.assign(S, now);
+    else if (Array.isArray(old) && old.length) S.lists.dare = old.map(t => ({ t: String(t), w: 1 }));
+  } catch (_) {}
+  // 別人分享的轉盤：網址後面帶 #w=
+  try {
+    const m = location.hash.match(/^#w=([\w-]+)$/);
+    if (m) {
+      const got = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[1].replace(/-/g, '+').replace(/_/g, '/')), x => x.charCodeAt(0))));
+      if (Array.isArray(got)) { S.set = 'crew'; S.lists.crew = got.slice(0, MAX).map(([t, w]) => ({ t: String(t).slice(0, 24), w: Math.min(5, Math.max(1, w | 0)) })); }
+    }
+  } catch (_) {}
+  let rot = 0, busy = false, hot = -1, audio, run = 0;
+  const opts = () => S.lists[S.set] || (S.lists[S.set] = fresh(S.set));
+  const alive = () => opts().filter(o => !o.gone);
+  const save = () => { try { localStorage.setItem('dasa-wheel2', JSON.stringify(S)); } catch (_) {} };
+  const TIP = '點 ×1 可以加倍機率，名單一次貼一整串也行';
+  const say = t => { const m = $('#msg'); m.textContent = t; m.className = 'on'; clearTimeout(say.t); say.t = setTimeout(() => { m.textContent = TIP; m.className = ''; }, 3200); };
+  const ink = (i, n) => INKS[i === n - 1 && n % 4 === 1 && n > 1 ? 1 : i % 4];
+  const arcs = () => { const a = alive(), sum = a.reduce((s, o) => s + o.w, 0); let at = 0; return a.map((o, i) => { const s = at; at += o.w / sum * TAU; return { o, i, s, e: at, p: o.w / sum }; }); };
+  const under = A => { const p = ((-rot % TAU) + TAU) % TAU; return A.find(x => p >= x.s && p < x.e) || A[0]; };
+
+  function draw() {
+    const R = disc.width / 2, A = arcs(), n = A.length;
+    c.clearRect(0, 0, R * 2, R * 2); c.save(); c.translate(R, R); c.rotate(-Math.PI / 2);
+    if (!n) { c.fillStyle = '#131b2b'; c.beginPath(); c.arc(0, 0, R, 0, TAU); c.fill(); }
+    A.forEach(({ o, i, s, e }) => {
+      const on = hot === i;
+      c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, R, s, e); c.closePath();
+      c.fillStyle = on ? '#f7c66b' : ink(i, n); c.fill();
+      if (hot >= 0 && !on) { c.fillStyle = 'rgba(11,15,23,.66)'; c.fill(); }
+      if (n > 1) { c.lineWidth = n > 60 ? 1 : 4; c.strokeStyle = '#0b0f17'; c.stroke(); }
+      const room = R * .575, deep = (e - s) * R * .74; let px = Math.min(56, deep * .82);
+      if (px < 9) return;
+      c.save(); c.rotate((s + e) / 2); c.textAlign = 'right'; c.textBaseline = 'middle'; c.fillStyle = on ? '#0b0f17' : hot >= 0 ? '#8b95a7' : '#fff';
+      do { c.font = `900 ${px}px "PingFang TC","Microsoft JhengHei","Noto Sans CJK TC",sans-serif`; px -= 1.5; } while (c.measureText(o.t).width > room && px > 9);
+      c.fillText(o.t, c.measureText(o.t).width < R * .26 ? R * .8 : R - 34, 0); c.restore();
+    });
+    // 中間壓暗一點，字和按鈕比較跳
+    const g = c.createRadialGradient(0, 0, R * .3, 0, 0, R * .46); g.addColorStop(0, 'rgba(11,15,23,.55)'); g.addColorStop(1, 'rgba(11,15,23,0)');
+    c.fillStyle = g; c.beginPath(); c.arc(0, 0, R * .46, 0, TAU); c.fill(); c.restore();
+    disc.style.transform = `rotate(${rot}rad)`; lamps(0); read();
+  }
+  const LAMP = 28;
+  function lamps(step, mode) {
+    const R = rim.width / 2; q.clearRect(0, 0, R * 2, R * 2);
+    q.beginPath(); q.arc(R, R, R - 2, 0, TAU); q.arc(R, R, R * .868, 0, TAU, true); q.fillStyle = '#0b0f17'; q.fill();
+    q.lineWidth = 5; q.strokeStyle = '#fff'; q.beginPath(); q.arc(R, R, R - 5, 0, TAU); q.stroke();
+    for (let i = 0; i < LAMP; i++) {
+      const a = i / LAMP * TAU - Math.PI / 2, lit = mode === 'win' ? step % 2 === 0 : mode === 'run' ? (i - step % LAMP + LAMP * 2) % 7 < 3 : i % 2 === 0;
+      star(q, R + Math.cos(a) * R * .931, R + Math.sin(a) * R * .931, lit ? 24 : 15, a, lit ? '#f7c66b' : '#3a465e');
+    }
+  }
+  function read() {
+    const A = arcs(); $('#readTxt').textContent = A.length ? under(A).o.t : opts().length ? '抽完了，按「還原這組」' : '還沒有選項';
+    const off = busy || !A.length; $('#spin').disabled = $('#hub').disabled = off;
+  }
+  function paintLife() {
+    $('#lifeN').textContent = S.life;
+    const k = S.life > 48 ? '#f7c66b' : S.life > 24 ? '#8cc2ff' : '#ff5a61';
+    $$('#cells i').forEach((x, i) => { x.style.setProperty('--v', Math.min(1, Math.max(0, S.life / (FULL / 5) - i))); x.style.setProperty('--k', k); });
+    $('#refill').hidden = S.life > 0;
+  }
+  function render() {
+    hot = -1; win.classList.remove('on'); $('#readTag').textContent = '指針現在指著';
+    rows(); $('#log').hidden = !S.log.length; $('#logList').replaceChildren(...S.log.slice(0, 30).map(t => el('li', '', t)));
+    paintLife(); save(); draw();
+  }
+  function rows() {
+    const all = opts(), A = arcs(), n = A.length;
+    list.replaceChildren(...all.map((o, i) => {
+      const li = el('li'), bar = el('i'), name = el('span', '', o.t), x = el('button', 'x' + (o.w > 1 ? ' up' : ''), '×' + o.w), del = el('button', 'del'), me = A.find(y => y.o === o);
+      if (o.gone) li.className = 'gone';
+      bar.style.background = me ? ink(me.i, n) : '#33405a'; if (me && ink(me.i, n) === '#131b2b') bar.style.boxShadow = '0 0 0 1px #56637a';
+      const pct = me ? me.p * 100 : 0; x.type = del.type = 'button';
+      x.title = '點一下加倍機率'; x.setAttribute('aria-label', `${o.t} 的機率倍數，現在 ${o.w} 倍`);
+      x.onclick = () => { if (busy) return; o.w = o.w >= 5 ? 1 : o.w + 1; render(); list.children[i].querySelector('.x').focus(); };
+      del.setAttribute('aria-label', '刪除 ' + o.t); del.innerHTML = '<svg class="i"><use href="#trash"/></svg>';
+      del.onclick = () => { if (!busy) { all.splice(i, 1); render(); } };
+      li.append(bar, name, el('small', '', o.gone ? '抽過了' : +pct.toFixed(1) + '%'), x, del); return li;
+    }));
+    if (!all.length) list.append(el('li', 'none', S.set === 'crew' ? '把聊天室或留言的名單整串貼到上面，一行一個或用逗號隔開都行，最多 300 個。' : '空的，自己加，或按「還原這組」。'));
+    $$('#tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === S.set));
+  }
+  function add(text) {
+    const got = text.split(/[\n\r,，、;；\t]+/).map(t => t.trim().slice(0, 24)).filter(Boolean), all = opts(), room = MAX - all.length;
+    if (!got.length || busy) return;
+    all.push(...got.slice(0, room).map(t => ({ t, w: 1 }))); render(); list.scrollTop = list.scrollHeight;
+    if (got.length > room) say(`最多 ${MAX} 個，後面的沒加進去`); else if (got.length > 1) say(`加了 ${got.length} 個`);
+  }
+
+  /* 聲音 */
+  function beep(type, notes, vol, end) {
+    if (!audio || !S.snd) return;
+    const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
+    o.connect(g); g.connect(audio.destination); o.type = type;
+    notes.forEach(([f, at]) => o.frequency.setValueAtTime(f, t + at));
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + end);
+    o.start(); o.stop(t + end);
+  }
+  /* 噴星星 */
+  const pop = field($('#pop')); let bits = [], popping = false;
+  function boom() {
+    if (calm) return; pop.fit();
+    const b = disc.getBoundingClientRect(), a = $('#pop').getBoundingClientRect(), x = b.left - a.left + b.width / 2, y = b.top - a.top + b.height / 2, K = ['#f7c66b', '#fff', '#ff5a61', '#8cc2ff'];
+    for (let i = 0; i < 90; i++) { const r = Math.random() * TAU, v = 5 + Math.random() * 13; bits.push({ x, y, dx: Math.cos(r) * v, dy: Math.sin(r) * v - 4, r: 4 + Math.random() * 13, a: r, l: 1, k: K[i % 4] }); }
+    if (popping) return; popping = true;
+    (function tick() {
+      pop.c.clearRect(0, 0, pop.w, pop.h); bits = bits.filter(o => (o.l -= .013) > 0);
+      bits.forEach(o => { o.x += o.dx; o.y += o.dy; o.dy += .24; o.dx *= .985; o.a += .07; pop.c.globalAlpha = Math.min(1, o.l * 2); star(pop.c, o.x, o.y, o.r, o.a, o.k); });
+      if (bits.length) requestAnimationFrame(tick); else { popping = false; pop.c.clearRect(0, 0, pop.w, pop.h); }
+    })();
+  }
+  const dice = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
+
+  function spin() {
+    if (busy) return;
+    if (hot >= 0) render();
+    const A = arcs(); if (!A.length) { say('抽完了，按「還原這組」再來一輪'); return; }
+    try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch (_) {}
+    busy = true; read(); $('#result').textContent = ''; $('#readTag').textContent = '命運轉動中';
+    // 先公平抽出結果，再算要停在哪
+    let pick = dice(), got = A[A.length - 1]; for (const x of A) { if ((pick -= x.p) < 0) { got = x; break; } }
+    const tease = S.pace === '9500', f = tease && A.length > 1 ? (dice() < .5 ? .03 + dice() * .06 : .91 + dice() * .06) : .14 + dice() * .72;
+    const ms = calm ? 1 : +S.pace, from = ((rot % TAU) + TAU) % TAU, goal = TAU - (got.s + (got.e - got.s) * f);
+    const turn = (goal - from + TAU) % TAU + TAU * (ms < 3000 ? 5 : ms < 6000 ? 7 : 10), pow = tease ? 5 : 4, t0 = performance.now(), id = ++run;
+    let last = under(A), kick = 0, tock = 0, lamp = -1;
+    (function frame(now) {
+      if (id !== run) return;
+      const k = Math.min(1, Math.max(0, (now - t0) / ms)); rot = from + turn * (1 - Math.pow(1 - k, pow));
+      disc.style.transform = `rotate(${rot}rad)`;
+      const at = under(A);
+      if (at !== last) { last = at; $('#readTxt').textContent = at.o.t; kick = 1; if (now - tock > 34) { tock = now; beep('triangle', [[620 + 260 * k, 0], [300, .04]], .13, .06); } }
+      ptr.style.transform = `rotate(${-26 * kick}deg)`; kick *= .8;
+      const step = Math.floor(turn * (1 - Math.pow(1 - k, pow)) * 3); if (step !== lamp) lamps(lamp = step, 'run');
+      if (k < 1) return requestAnimationFrame(frame);
+      ptr.style.transform = ''; rot %= TAU; busy = false; land(got);
+    })(t0);
+  }
+  function land({ o, i }) {
+    hot = i; draw(); if (S.drop) { o.gone = true; rows(); }
+    S.log.unshift(o.t); S.log.length = Math.min(S.log.length, 100);
+    const burn = 1 + Math.floor(dice() * 9), was = S.life; S.life = Math.max(0, S.life - burn);
+    $('#readTag').textContent = was ? `燒掉 Dasa ${was - S.life} 年陽壽` : '陽壽已經見底'; $('#readTxt').textContent = o.t;
+    $('#winTxt').textContent = o.t; win.style.setProperty('--f', Math.max(24, Math.min(58, (Math.min(innerWidth, $('.wheel').offsetWidth * 1.24) - 96) / Math.max(4, [...o.t].length))) + 'px');
+    win.classList.add('on'); $('#result').textContent = '抽中：' + o.t;
+    $('#log').hidden = false; $('#logList').prepend(el('li', '', o.t)); paintLife(); save(); boom();
+    beep('square', [[523, 0], [659, .09], [784, .18], [1047, .27]], .09, .9); beep('sine', [[262, 0], [523, .27]], .2, 1.1);
+    try { navigator.vibrate && navigator.vibrate([40, 40, 90]); } catch (_) {}
+    let s = 0; const id = run, blink = setInterval(() => { if (id !== run || hot < 0 || ++s > 9) { clearInterval(blink); if (hot >= 0) lamps(0); return; } lamps(s, 'win'); }, 160);
+  }
+
+  /* 按鈕 */
+  Object.entries(SETS).forEach(([k, [name]]) => { const b = el('button', '', name); b.type = 'button'; b.dataset.k = k; b.onclick = () => { if (!busy) { S.set = k; rot = 0; render(); } }; $('#tabs').append(b); });
+  $('#spin').onclick = $('#hub').onclick = spin;
+  $('#optForm').addEventListener('submit', e => { e.preventDefault(); add($('#optInput').value); $('#optInput').value = ''; });
+  $('#optInput').addEventListener('paste', e => { const t = (e.clipboardData || window.clipboardData).getData('text'); if (/[\n\r\t,，、;；]/.test(t.trim())) { e.preventDefault(); add(t); } });
+  $('#mix').onclick = () => { if (busy) return; const a = opts(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(dice() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } render(); };
+  $('#reset').onclick = () => { if (busy) return; const a = opts(); if (S.set === 'crew' || a.some(o => o.gone)) a.forEach(o => delete o.gone); else S.lists[S.set] = fresh(S.set); render(); };
+  $('#wipe').onclick = () => { if (!busy) { S.lists[S.set] = []; render(); $('#optInput').focus(); } };
+  $('#drop').checked = S.drop; $('#drop').onchange = e => { S.drop = e.target.checked; save(); };
+  $('#snd').checked = S.snd; $('#snd').onchange = e => { S.snd = e.target.checked; save(); };
+  $('#pace').value = S.pace; $('#pace').onchange = e => { S.pace = e.target.value; save(); };
+  $('#logWipe').onclick = () => { S.log = []; $('#log').hidden = true; $('#logList').replaceChildren(); save(); };
+  $('#logCopy').onclick = async () => say(await clip(S.log.slice().reverse().map((t, i) => `${i + 1}. ${t}`).join('\n')) ? '結果複製好了' : '瀏覽器不給複製，請手動選取');
+  $('#refill').addEventListener('click', () => { S.life = FULL; setTimeout(() => { paintLife(); save(); }, 400); });
+  if (window.top === window) {
+    $('#share').hidden = false;
+    $('#share').onclick = async () => {
+      const raw = String.fromCharCode(...new TextEncoder().encode(JSON.stringify(opts().map(o => [o.t, o.w]))));
+      say(await clip(location.href.split('#')[0] + '#w=' + btoa(raw).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')) ? '連結複製好了，貼給朋友就能玩同一個轉盤' : '瀏覽器不給複製');
+    };
+  }
+  const live = on => {
+    document.body.classList.toggle('live', on);
+    if (on) { $('#spin').focus(); try { document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {}); } catch (_) {} }
+    else { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); $('#liveOn').focus(); }
+    pop.fit();
+  };
+  $('#liveOn').onclick = () => live(true); $('#liveOff').onclick = () => live(false);
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && document.body.classList.contains('live')) live(false); });
+  document.addEventListener('keydown', e => {
+    if (!disc.getClientRects().length) return;
+    if (e.key === 'Escape' && document.body.classList.contains('live')) live(false);
+    else if (e.code === 'Space' && document.activeElement === document.body) { e.preventDefault(); spin(); }
+  });
+  render();
+  return { draw, spin };
+})();
+if (!SOLO) show(location.hash.slice(1) || START_PAGE);
