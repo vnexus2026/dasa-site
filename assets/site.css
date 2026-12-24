@@ -285,7 +285,7 @@ tbody tr{border-color:var(--line)!important}
 .cases .av{background:#e4e8ef}.cases .av img{height:39px;margin-top:6px}
 .cases .tb img{height:38px}
 .cases .lp{background:#232d3f}.cases .lp img{height:37px}
-.cases .bn{display:block}.cases .bn img{width:252px;margin:-32px 0 0 -62px}
+.cases .bn img{width:140px}
 .kit{display:flex;flex-wrap:wrap;gap:14px;margin-top:34px}
 .cases h3{font-size:25px;line-height:1.25}
 .cases p{color:#cfd6e2;margin:4px 12px 8px 0}
@@ -327,7 +327,7 @@ tbody tr{border-color:var(--line)!important}
 #orig{font-weight:700;text-decoration:underline;text-underline-offset:4px}
 @media(max-width:1000px){.vids{grid-template-columns:repeat(4,1fr)}.vids.w{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:760px){
-  .cases{grid-template-columns:1fr;gap:14px}.cases a{grid-template-columns:104px 1fr;gap:16px}.cases img{width:104px}.cases .lg img{width:auto}.cases .bn img{width:252px}
+  .cases{grid-template-columns:1fr;gap:14px}.cases a{grid-template-columns:104px 1fr;gap:16px}.cases img{width:104px}.cases .lg img{width:auto}.cases .bn img{width:140px}
   .vids,.vids.w{grid-template-columns:1fr 1fr;gap:20px 12px}.vids:not(.all) a:nth-of-type(n+7){display:none}
 }
 .ser h2{word-break:normal;overflow-wrap:anywhere}
@@ -348,6 +348,12 @@ tbody tr{border-color:var(--line)!important}
 .cases a>img{height:100%;aspect-ratio:auto;min-height:190px}
 .cases a>div{padding:18px 0 16px;align-self:center}
 @media(max-width:760px){td.num{position:relative;top:4px}}
+/* 常見問題：問題（主）金色亮底，答案（從）灰白深底 */
+.faq{gap:20px 28px!important}
+.faq>div{border:0!important;padding:0!important;background:var(--ink2);display:flex;flex-direction:column}
+.faq dt{margin:0!important;padding:15px 22px;background:#26324a;color:var(--gold)!important}
+.faq dd{margin:0!important;padding:16px 22px 22px;color:#d5dce8}
+@media(max-width:760px){.faq{gap:14px!important}.faq dt{padding:13px 16px}.faq dd{padding:14px 16px 18px}}
 
 /* 新企劃、轉盤 */
 .inner{padding:140px 0 96px}
