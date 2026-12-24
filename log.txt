@@ -2,3 +2,6 @@ aver.png 403 text/html
 tb.svg 200 image/svg+xml
 lapo.jpg 200 image/jpeg
 bean.avif 200 image/avif
+gc311.png 200 image/png
+stealth.png 200 image/png
+lapo-pd.jpg 200 image/jpeg
