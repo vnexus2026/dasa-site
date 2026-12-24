@@ -280,6 +280,13 @@ tbody tr{border-color:var(--line)!important}
 .cases a{display:grid;grid-template-columns:132px 1fr;gap:22px;align-items:center;background:var(--ink2);transition:background .15s}
 .cases a:hover{background:#1f2a3f}
 .cases img{width:132px;aspect-ratio:3/4;object-fit:cover;display:block}
+.cases .lg{display:flex;align-items:center;justify-content:center;width:140px;height:48px;overflow:hidden;margin-bottom:10px;background:#0b0f17}
+.cases .lg img{width:auto;aspect-ratio:auto;object-fit:contain;max-width:none}
+.cases .av{background:#e4e8ef}.cases .av img{height:39px;margin-top:6px}
+.cases .tb img{height:38px}
+.cases .lp{background:#232d3f}.cases .lp img{height:37px}
+.cases .bn{display:block}.cases .bn img{width:252px;margin:-32px 0 0 -62px}
+.kit{display:flex;flex-wrap:wrap;gap:14px;margin-top:34px}
 .cases h3{font-size:25px;line-height:1.25}
 .cases p{color:#cfd6e2;margin:4px 12px 8px 0}
 .cases .num{font-size:36px;color:var(--gold)}
@@ -320,7 +327,7 @@ tbody tr{border-color:var(--line)!important}
 #orig{font-weight:700;text-decoration:underline;text-underline-offset:4px}
 @media(max-width:1000px){.vids{grid-template-columns:repeat(4,1fr)}.vids.w{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:760px){
-  .cases{grid-template-columns:1fr;gap:14px}.cases a{grid-template-columns:104px 1fr;gap:16px}.cases img{width:104px}
+  .cases{grid-template-columns:1fr;gap:14px}.cases a{grid-template-columns:104px 1fr;gap:16px}.cases img{width:104px}.cases .lg img{width:auto}.cases .bn img{width:252px}
   .vids,.vids.w{grid-template-columns:1fr 1fr;gap:20px 12px}.vids:not(.all) a:nth-of-type(n+7){display:none}
 }
 .ser h2{word-break:normal;overflow-wrap:anywhere}
@@ -328,6 +335,14 @@ tbody tr{border-color:var(--line)!important}
 @media(max-width:1000px){.vids,.vids.w{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:760px){.vids,.vids.w{grid-template-columns:repeat(2,minmax(0,1fr))}.bhead .find{font-size:17px}}
 @media(max-width:420px){.nav li a{display:block;font-size:14.5px}}
+/* 平台表格：每列垂直置中 */
+@media(min-width:761px){
+  table{table-layout:fixed}
+  thead th:nth-child(1){width:15%}thead th:nth-child(2){width:15%}thead th:nth-child(3){width:33%}
+  tbody th,tbody td{height:84px;padding-block:12px;vertical-align:middle;line-height:1.6}
+  td.num{font-size:34px;line-height:1}
+}
+@media(max-width:760px){tbody tr{align-items:center;row-gap:6px}td.num{font-size:32px;line-height:1.1}}
 
 /* 新企劃、轉盤 */
 .inner{padding:140px 0 96px}
