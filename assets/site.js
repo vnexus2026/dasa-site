@@ -130,23 +130,142 @@ function drawCards() {
   out.push(pick(x => x === top, out));
   return out;
 }
-let busy = false;
-async function openPack() {
-  if (busy) return; busy = true;
-  const pack = $('#pack'), box = $('#cards'), wait = ms => new Promise(r => setTimeout(r, calm ? 0 : ms));
-  $('#again').disabled = true;
-  if (box.classList.contains('on')) { box.classList.remove('on'); pack.classList.remove('open'); pack.style.display = ''; await wait(260); }
-  const got = drawCards();
-  got.forEach(c => { new Image().src = thumb(c[0]); });
-  pack.classList.add('open'); await wait(480);
-  box.replaceChildren(...got.map(([id, n, t], i) => {
+/* 拆包：按住包裝往旁邊撕，鋁箔跟著手捲起來；撕到底整條飛掉，卡片從袋口抽出來 */
+if ($('#pack')) (() => {
+  const pack = $('#pack'), box = $('#cards'), again = $('#again'), sec = $('#packs'), table = pack.parentNode, cv = $('#tear'), c = cv.getContext('2d');
+  const q = s => pack.querySelector(s), top = q('.top'), topc = q('.top canvas'), lip = q('.lip'), bot = q('.bot'), pin = q('.pin');
+  const S = 58, REST = .13, D = Math.min(devicePixelRatio || 1, 2), LV = 10;  // 封口高度、一開始就翹起來的一角、解析度、明暗階數
+  const wait = ms => new Promise(r => setTimeout(r, calm ? 0 : ms)), lim = (v, a, b) => Math.max(a, Math.min(b, v)), PX = v => v.toFixed(1) + 'px';
+  const RED = getComputedStyle(document.documentElement).getPropertyValue('--red').trim() || '#e0262d';
+  let W = 0, H = 0, ox = 0, oy = 0, cw = 0, ch = 0, jag = [], wr = [], tex = {};
+  let state = 'sealed', got = null, best = 'SR';                       // sealed 沒拆 → busy 演出中 → open 拆完
+  let dir = 1, p = REST, goal = REST, held = false, hover = false, moved = 0, taps = 0, grabX = 0, grabP = 0, run = null;
+  let raf = 0, last = 0, seen = false, used = false, tick = 0, openAt = 0, speed = 0, free = null, bits = [];
+  const pose = { x: 0, y: 0, r: -4, vx: 0, vy: 0, vr: 0 }, wob = { a: 0, va: 0 };
+
+  /* ---------- 材質：封口那條（正面紅、背面銀），撕口每包都不一樣 ---------- */
+  const sheet = () => { const k = el('canvas'); k.width = Math.ceil(W * D); k.height = (S + 8) * D; const x = k.getContext('2d'); x.scale(D, D); return [k, x]; };
+  const edge = x => { const i = lim(x / 6, 0, jag.length - 1.001), k = i | 0; return jag[k] + (jag[k + 1] - jag[k]) * (i - k); };
+  const alongEdge = (x, a, b) => { const st = b > a ? 6 : -6; for (let i = a; st > 0 ? i < b : i > b; i += st) x.lineTo(i, edge(i)); x.lineTo(b, edge(b)); };
+  function skin(back, flap) {
+    const [k, x] = sheet(); x.beginPath();
+    for (let i = 0; i <= 25; i++) x.lineTo(W * i * .04, i % 2 ? 0 : H * .016);
+    alongEdge(x, W, 0); x.closePath(); x.save(); x.clip();
+    const g = x.createLinearGradient(0, 0, 0, S + 8); g.addColorStop(0, '#eef2f8'); g.addColorStop(.45, '#a3aebf'); g.addColorStop(.7, '#d5dce7'); g.addColorStop(1, '#8f9bae');
+    x.fillStyle = back ? g : RED; x.fillRect(0, 0, W, S + 8);
+    for (let i = 0; i < W; i += 5) { x.fillStyle = back ? 'rgba(30,42,64,.24)' : 'rgba(255,255,255,.28)'; x.fillRect(i, 0, 2, 34); x.fillStyle = back ? 'rgba(255,255,255,.2)' : 'rgba(0,0,0,.12)'; x.fillRect(i + 2, 0, 3, 34); }
+    if (!back) {
+      const v = x.createLinearGradient(0, 0, W, 0); [[0, '6,9,16,.42'], [.08, '6,9,16,0'], [.15, '255,255,255,.2'], [.27, '255,255,255,0'], [.74, '255,255,255,0'], [.84, '255,255,255,.1'], [.91, '6,9,16,0'], [1, '6,9,16,.42']].forEach(([o, r]) => v.addColorStop(o, `rgba(${r})`));
+      x.fillStyle = v; x.fillRect(0, 0, W, S + 8);
+      x.fillStyle = '#fff'; x.font = '800 12px "PingFang TC","Microsoft JhengHei","Noto Sans CJK TC",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('←　從這裡撕開　→', W / 2, 45);
+    }
+    x.restore();
+    if (flap) { x.beginPath(); x.moveTo(0, edge(0)); alongEdge(x, 0, W); x.strokeStyle = 'rgba(255,255,255,.9)'; x.lineWidth = 1.6; x.stroke(); }
+    return k;
+  }
+  const shade = (back, lv) => tex[(back ? 'b' : 'f') + lv] ||= (() => {   // 同一張材質的亮暗版，用到才畫
+    const [k, x] = sheet(), a = lv / LV; x.drawImage(tex[back ? 'back' : 'front'], 0, 0, W, S + 8); x.globalCompositeOperation = 'source-atop';
+    x.fillStyle = a < 0 ? `rgba(8,10,18,${-a * .74})` : `rgba(255,255,255,${a * .92})`; x.fillRect(0, 0, W, S + 8); return k;
+  })();
+  function build() {
+    W = pack.offsetWidth; H = pack.offsetHeight; tex = {};
+    let n = 0; jag = Array.from({ length: Math.ceil(W / 6) + 2 }, (_, i) => (n = n * .6 + (Math.random() - .5) * 4.4, S - 4 + n + (i % 2 ? 1.3 : -1.3)));
+    n = 0; wr = Array.from({ length: Math.ceil(W / 4) + 2 }, () => (n = n * .7 + (Math.random() - .5) * .5));   // 鋁箔皺褶
+    tex.front = skin(false, true); tex.back = skin(true, true);
+    topc.width = tex.front.width; topc.height = tex.front.height; topc.style.width = W + 'px'; topc.style.height = S + 8 + 'px'; topc.getContext('2d').drawImage(skin(false, false), 0, 0);
+    lip.width = tex.front.width; lip.height = tex.front.height; lip.style.width = W + 'px'; lip.style.height = S + 8 + 'px';
+    const x = lip.getContext('2d'); x.scale(D, D); x.beginPath(); x.moveTo(0, edge(0)); alongEdge(x, 0, W); x.strokeStyle = 'rgba(255,255,255,.92)'; x.lineWidth = 3.4; x.stroke();
+    const pts = up => jag.map((_, i) => { const u = Math.min(i * 6, W); return `${PX(u)} ${PX(edge(u) - up(i))}`; }).join(',');
+    bot.style.clipPath = `polygon(${pts(() => 1)},${W}px ${H + 2}px,0 ${H + 2}px)`;
+    pin.style.clipPath = `polygon(${pts(i => 7 + (i * 7 % 5) * .8)},${W}px ${S + 60}px,0 ${S + 60}px)`;   // 後面那層鋁箔比前面高一點
+  }
+  function fit() {
+    let e = pack, x = 0, y = 0; while (e && e !== sec) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; }
+    cw = cv.clientWidth; ch = cv.clientHeight; ox = x - cv.offsetLeft; oy = y;
+    if (cv.width !== Math.round(cw * D) || cv.height !== Math.round(ch * D)) { cv.width = Math.round(cw * D); cv.height = Math.round(ch * D); }
+    if (pack.offsetWidth !== W || pack.offsetHeight !== H) build();
+    paint(performance.now());
+  }
+
+  /* ---------- 畫撕起來的鋁箔：一小片一小片沿著彎曲的路徑接起來 ---------- */
+  const rot = (A, B, a) => { const k = Math.cos(a), s = Math.sin(a); for (let i = 0; i < 3; i++) { const u = A[i], v = B[i]; A[i] = u * k + v * s; B[i] = v * k - u * s; } };
+  function ribbon(fx, L, open, up, tw, shadow) {
+    const n = Math.max(2, Math.ceil(L / 3)), ds = L / n, T = [-dir, 0, 0], U = [0, 1, 0], N = [0, 0, 1], P = [fx, S / 2, 0], out = [], a = [], b = [];
+    for (let i = 0; i < n; i++) {
+      const s = i * ds; rot(T, N, open * (Math.exp(-s / 42) / 30 + 1 / 125) * ds); rot(T, U, -up * ds); rot(U, N, tw * ds);
+      const z = 1 + P[2] / 720, tx = dir > 0 ? L - s : W - L + s, h = -dir, X = fx + (P[0] - fx) * z, Y = S / 2 + (P[1] - S / 2) * z, f = N[2] < 0 ? -1 : 1;
+      const lum = f * (N[0] * -.36 + N[1] * -.42 + N[2] * .83) / .83 - 1, hi = Math.max(0, f * (N[0] * -.62 + N[1] * -.3 + N[2] * .72)) ** 14, bent = Math.min(1, s / 24);
+      const lv = lim(Math.round(LV * (lim(lum * .8, -.95, 0) + hi * .75 + (wr[(tx / 4) | 0] || 0) * bent * (f < 0 ? .9 : .55))), -LV, LV);
+      out.push([P[2], dir > 0 ? tx - ds : tx, f < 0, lv, h * T[0] * z, h * T[1] * z, U[0] * z, U[1] * z, X - tx * h * T[0] * z - S / 2 * U[0] * z, Y - tx * h * T[1] * z - S / 2 * U[1] * z]);
+      a.push([X - U[0] * z * 20, Y - U[1] * z * 20]); b.unshift([X + U[0] * z * 22, Y + U[1] * z * 22]);
+      for (let k = 0; k < 3; k++) P[k] += T[k] * ds;
+    }
+    if (shadow && a.length > 2) { c.save(); c.shadowColor = 'rgba(0,0,0,.5)'; c.shadowBlur = 16 * D; c.shadowOffsetY = 9 * D; c.fillStyle = 'rgba(0,0,0,.4)'; c.beginPath(); a.concat(b).forEach(([x, y]) => c.lineTo(x, y)); c.fill(); c.restore(); }
+    out.sort((x, y) => x[0] - y[0]);
+    for (const [, tx, back, lv, m0, m1, m2, m3, m4, m5] of out) {
+      if (Math.abs(m0 * m3 - m1 * m2) < .004) continue;
+      const sx = Math.max(0, tx - .6), sw = Math.min(W - sx, ds + 1.2);
+      c.save(); c.transform(m0, m1, m2, m3, m4, m5); c.drawImage(shade(back, lv), sx * D, 0, sw * D, (S + 8) * D, sx, 0, sw, S + 8); c.restore();
+    }
+  }
+  const tint = (u, a) => best === 'UR' ? `hsla(${u * 300},100%,70%,${a})` : best === 'SSR' ? `hsla(42,100%,70%,${a})` : `hsla(212,100%,75%,${a})`;
+  function leak(x0, x1, amt, t) {   // 袋口漏光：顏色就是這包最好的那張
+    if (x1 - x0 < 3 || amt <= .01) return; c.save(); c.globalCompositeOperation = 'lighter';
+    for (let x = x0; x < x1; x += 4) {
+      const h = (20 + 150 * amt) * (.74 + .26 * Math.sin(x * .08 + t * .004) * Math.sin(x * .027 - t * .0031)) * Math.min(1, (x - x0 + 14) / 40, (x1 - x + 14) / 40), y = edge(x) + 3, g = c.createLinearGradient(0, y, 0, y - h);
+      g.addColorStop(0, tint(x / W, .7 * amt)); g.addColorStop(.35, tint(x / W, .24 * amt)); g.addColorStop(1, tint(x / W, 0)); c.fillStyle = g; c.fillRect(x, y - h, 4, h);
+    }
+    c.restore();
+  }
+  function paint(t) {
+    if (!W) return; const f = dir > 0 ? p * W : W - p * W, sealed = state === 'sealed';
+    pack.style.transform = `translate(${PX(pose.x)},${PX(pose.y)}) rotate(${pose.r.toFixed(2)}deg)`;
+    if (sealed) {
+      const pts = [], far = dir > 0 ? W : 0; for (let x = f; dir > 0 ? x < W : x > 0; x += dir * 6) pts.unshift(`${PX(x)} ${PX(edge(x))}`);
+      top.style.clipPath = `polygon(${PX(f)} 0,${far}px 0,${far}px ${PX(edge(far))},${pts.join(',')})`;
+    }
+    lip.style.clipPath = sealed ? (dir > 0 ? `inset(0 ${PX(W - f)} 0 0)` : `inset(0 0 0 ${PX(f)})`) : 'none';
+    c.setTransform(D, 0, 0, D, 0, 0); c.clearRect(0, 0, cw, ch);
+    c.translate(ox + W / 2 + pose.x, oy + H / 2 + pose.y); c.rotate(pose.r * Math.PI / 180); c.translate(-W / 2, -H / 2);
+    const a = lim((p - REST) / (1 - REST), 0, 1);
+    if (sealed) {
+      leak(dir > 0 ? 0 : f, dir > 0 ? f : W, a * .9, t);
+      if (p > .004) ribbon(f, p * W, .95 + 2.3 * Math.exp(-p * W / 46) + wob.a * .5, .0034 + wob.a * .006, dir * .0011, true);
+      if ((held || run) && a > 0) { const y = edge(f), r = 22 + 16 * Math.min(1, speed), g = c.createRadialGradient(f, y, 0, f, y, r); g.addColorStop(0, `rgba(255,255,255,${.5 + .5 * Math.min(1, speed)})`); g.addColorStop(.3, tint(f / W, .55)); g.addColorStop(1, tint(f / W, 0)); c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = g; c.fillRect(f - r, y - r, r * 2, r * 2); c.restore(); }
+    } else leak(0, W, Math.max(0, 1 - (t - openAt) / 620) * 1.25, t);
+    for (const b of bits) { c.save(); c.globalAlpha = Math.min(1, b.l * 2); c.translate(b.x, b.y); c.rotate(b.a); c.scale(1, Math.cos(b.a * 2.3)); c.fillStyle = b.k; c.fillRect(-b.s, -b.s * .6, b.s * 2, b.s * 1.2); c.restore(); }
+    if (free) { c.save(); c.globalAlpha = lim(2.4 - free.t * 2.6, 0, 1); c.translate(W / 2 + free.x, S / 2 + free.y); c.rotate(free.r); c.translate(-W / 2, -S / 2); ribbon(dir > 0 ? W : 0, W, 1.05 + free.t * .3, .0034, dir * .0011 * (1 + free.t * 3), false); c.restore(); }
+  }
+
+  /* ---------- 動起來 ---------- */
+  const pull = (o, k, to, st, da, dt) => { const v = 'v' + k; o[v] += ((to - o[k]) * st - o[v] * da) * dt; o[k] += o[v] * dt; };
+  const chip = (x, n, v) => { if (!calm) for (let i = 0; i < n; i++) bits.push({ x, y: edge(x), vx: (Math.random() - .5) * 190 * v - dir * 40, vy: -60 - Math.random() * 210 * v, a: Math.random() * 6, va: (Math.random() - .5) * 16, s: 1.2 + Math.random() * 2.4, l: .9, k: Math.random() < .5 ? '#e6ebf3' : RED }); };
+  const wake = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(loop); } };
+  function loop(t) {
+    raf = 0; const dt = lim((t - last) / 1000, .004, .034); last = t; const was = p, sealed = state === 'sealed';
+    if (run) { const k = Math.min(1, (t - run.t) / run.d); goal = Math.max(goal, run.p + (1 - run.p) * k * k * (3 - 2 * k)); }
+    if (sealed && goal > p) p = Math.min(goal, p + (goal - p) * (calm ? 1 : 1 - Math.exp(-dt * 24)) + dt * .03);
+    speed = speed * .7 + (p - was) / dt * .3;
+    if (p > was + .001) { if ((tick += p - was) > .07) { tick = 0; chip(dir > 0 ? p * W : W - p * W, 2, .5 + Math.min(1, speed)); if (held && navigator.vibrate) navigator.vibrate(6); } wob.va += (p - was) * 9; }
+    const grab = (held || run) && sealed;
+    pull(wob, 'a', 0, 190, 9, dt); pull(pose, 'r', sealed ? (grab ? dir * p * 2.6 : hover ? -1.5 : -4) : 0, 190, 19, dt); pull(pose, 'x', grab ? dir * lim((goal - p) * 60 + p * 5, 0, 16) : 0, 240, 20, dt); pull(pose, 'y', 0, 150, 17, dt);
+    bits = bits.filter(b => (b.l -= dt * 1.15) > 0); bits.forEach(b => { b.vy += 620 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.a += b.va * dt; });
+    if (free) { free.t += dt; free.vy += 1500 * dt; free.x += free.vx * dt; free.y += free.vy * dt; free.r += free.vr * dt; if (free.t > .95) free = null; }
+    paint(t);
+    if (sealed && p >= .985) return void open();
+    const still = Math.abs(pose.vx) + Math.abs(pose.vy) + Math.abs(pose.vr) + Math.abs(pose.x) + Math.abs(pose.y) < .2 && Math.abs(wob.a) + Math.abs(wob.va) < .006;
+    if (held || run || free || bits.length || goal - p > .002 || !still || (!sealed && t - openAt < 640)) wake(); 
+  }
+
+  /* ---------- 開出來 ---------- */
+  function ready() { if (got) return; got = drawCards(); best = ['UR', 'SSR', 'SR', 'R'].find(r => got.some(k => rank(k[1]) === r)); got.forEach(k => { new Image().src = thumb(k[0]); }); }
+  const first = () => { if (used) return; used = true; pack.classList.add('used'); };
+  function make([id, n, t]) {
     const r = rank(n), card = el('div', 'card ' + r), a = el('a', 'flip'), face = el('span', 'face'), img = el('img');
-    card.style.setProperty('--r', (i - 1) * 14 + 'deg');
     a.href = link(id); a.target = '_blank'; a.rel = 'noopener'; a.setAttribute('aria-label', `${r}：${t}，${views(n)}次觀看，到 YouTube 看`);
     img.src = thumb(id); img.alt = ''; img.onerror = () => { img.onerror = null; img.src = `https://i.ytimg.com/vi/${id}/hqdefault.jpg`; };
     face.append(img, el('span', 'rar', r)); a.append(face, el('span', 'back', 'DASA'));
-    const p = el('p'); p.append(el('b', '', views(n)), ' 次觀看');
-    card.append(a, el('h3', '', t), p);
+    const s = el('p'); s.append(el('b', '', views(n)), ' 次觀看'); card.append(a, el('h3', '', t), s);
     card.addEventListener('pointermove', e => {
       if (calm || e.pointerType === 'touch') return;
       const b = a.getBoundingClientRect(), x = (e.clientX - b.left) / b.width, y = (e.clientY - b.top) / b.height;
@@ -156,18 +275,57 @@ async function openPack() {
     });
     card.addEventListener('pointerleave', () => { card.classList.remove('live'); ['--ry', '--rx', '--gx', '--gy'].forEach(k => card.style.removeProperty(k)); });
     return card;
-  }));
-  box.classList.add('on'); box.scrollLeft = 0; await wait(650); pack.style.display = 'none';
-  for (const card of box.children) {
-    card.classList.add('up'); await wait(380);
-    const r = card.classList[1];
-    if (SPARK[r]) burst(card, SPARK[r], r === 'UR' ? 70 : r === 'SSR' ? 34 : 14);
-    await wait(r === 'UR' ? 420 : 160);
   }
-  $('#said').textContent = '抽到 ' + got.map(c => `${rank(c[1])} ${c[2]}`).join('、');
-  $('#again').textContent = '再拆一包'; $('#again').disabled = false; $('#noluck').hidden = false; busy = false;
-}
-if ($('#pack')) { $('#pack').addEventListener('click', openPack); $('#again').addEventListener('click', openPack); }
+  async function open() {
+    state = 'busy'; ready(); first(); openAt = performance.now(); held = false; run = null; p = goal = 1; again.disabled = true; again.textContent = '翻牌中…';
+    top.style.clipPath = 'inset(0 0 100% 0)'; pack.classList.remove('held'); pack.classList.add('open'); table.classList.add('done'); pack.style.setProperty('--gl', best === 'UR' ? '#e58bff' : best === 'SSR' ? '#ffcf6b' : '#8cc2ff');
+    if (!calm) { free = { x: 0, y: 0, r: 0, vx: dir * (170 + Math.min(260, speed * 70)), vy: -430, vr: dir * 1.9, t: 0 }; for (let i = 0; i < 9; i++) chip(Math.random() * W, 2, 1.3); if (navigator.vibrate) navigator.vibrate([14, 30, 22]); }
+    wake(); await wait(720);
+    box.replaceChildren(...got.map(make)); box.classList.add('on'); box.scrollLeft = 0; pack.classList.add('gone');
+    const mid = table.clientWidth / 2 - box.offsetLeft, slide = box.scrollWidth > box.clientWidth + 4; let follow = slide;
+    if (!calm) [...box.children].forEach((k, i) => k.animate([{ transform: `translateX(${mid - k.offsetLeft - k.offsetWidth / 2}px) rotate(${[0, 1.2, -1.6][i]}deg)` }, { transform: 'none' }], { duration: 560, delay: 30 + i * 70, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' }));
+    box.addEventListener('pointerdown', () => { follow = false; }, { once: true }); await wait(420);
+    for (const k of box.children) {
+      if (follow && k !== box.firstChild) { box.scrollTo({ left: k.offsetLeft - (box.clientWidth - k.offsetWidth) / 2, behavior: calm ? 'instant' : 'smooth' }); await wait(430); }   // 手機一次看一張，自動跟到下一張
+      k.classList.add('up'); await wait(380); const r = k.classList[1];
+      if (SPARK[r]) burst(k, SPARK[r], r === 'UR' ? 70 : r === 'SSR' ? 34 : 14);
+      await wait(follow ? 540 : r === 'UR' ? 420 : 160);
+    }
+    $('#said').textContent = '抽到 ' + got.map(k => `${rank(k[1])} ${k[2]}`).join('、');
+    again.textContent = '再拆一包'; again.classList.add('r'); again.disabled = false; $('#noluck').hidden = false; state = 'open';
+  }
+  async function fresh() {
+    state = 'busy'; again.disabled = true;
+    if (!calm) { const m = box.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(34px)' }], { duration: 220, easing: 'ease-in', fill: 'forwards' }); await wait(220); m.cancel(); }
+    box.classList.remove('on'); box.replaceChildren(); got = null; free = null; bits = []; dir = 1; p = goal = REST; taps = 0; tick = 0; speed = 0; build();
+    pack.classList.remove('open', 'gone'); table.classList.remove('done'); Object.assign(pose, { x: 0, y: calm ? 0 : -210, r: calm ? -4 : -15, vx: 0, vy: 0, vr: 0 }); if (!calm) pack.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180 });
+    state = 'sealed'; again.textContent = '懶得撕，直接拆'; again.classList.remove('r'); again.disabled = false; wake();
+  }
+  const auto = () => { if (state !== 'sealed' || run) return; ready(); first(); run = { t: performance.now(), p, d: calm ? 1 : 760 * (1 - p) + 80 }; wake(); };
+
+  /* ---------- 手勢：左右都能撕，撕一半放開可以接著撕 ---------- */
+  const at = e => { const r = pack.getBoundingClientRect(); return e.clientX - r.left - r.width / 2 + W / 2; };
+  pack.addEventListener('pointerdown', e => {
+    if (state !== 'sealed' || run || e.button) return;
+    held = true; grabX = at(e); grabP = p; moved = 0; ready(); first(); pack.classList.add('held'); try { pack.setPointerCapture(e.pointerId); } catch (_) {} wob.va += 1.2; wake();
+  });
+  pack.addEventListener('pointermove', e => {
+    if (!held) return; const x = at(e), dx = x - grabX; moved = Math.max(moved, Math.abs(dx)); if (moved < 5) return;
+    if (p <= REST + .01 && dx * dir < 0) { dir = -dir; p = goal = grabP = 0; }   // 還沒撕開，往哪邊拖就從哪邊撕
+    const go = dir * dx; if (go > 0) goal = Math.max(goal, lim(Math.max((dir > 0 ? x : W - x) / W, grabP + go / W * 1.2), 0, 1)); if (goal > .87) goal = 1;
+    wake();
+  });
+  const drop = () => { if (!held) return; held = false; pack.classList.remove('held'); if (goal > .6) goal = 1; wake(); };
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => pack.addEventListener(n, drop));
+  pack.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') { hover = true; ready(); wake(); } });
+  pack.addEventListener('pointerleave', () => { hover = false; wake(); });
+  pack.addEventListener('click', e => { if (state !== 'sealed' || moved > 6) return; if (!e.detail || ++taps > 2) auto(); else { wob.va += 5; pose.vr += 60; wake(); } });   // 鍵盤 Enter 直接拆；點一下只會晃，連點三下也幫忙拆
+  pack.addEventListener('dragstart', e => e.preventDefault());
+  again.addEventListener('click', () => { if (state === 'sealed') auto(); else if (state === 'open') fresh(); });
+  new IntersectionObserver(([x]) => { seen = x.isIntersecting; }, { threshold: .4 }).observe(pack);
+  if (!calm) setInterval(() => { if (seen && !used && !document.hidden) { wob.va += 2.4; wake(); } }, 3400);
+  fit(); new ResizeObserver(fit).observe(sec); document.fonts && document.fonts.ready.then(fit);
+})();
 
 /* 開台時間 */
 $('#bar') && (() => {

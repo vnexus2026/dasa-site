@@ -78,31 +78,54 @@ h2{font-size:clamp(34px,5vw,62px);letter-spacing:-.01em}
 .cta{display:flex;flex-wrap:wrap;gap:12px}
 .hero .cta .w{flex:1 1 220px;min-height:64px;font-size:20px}
 
-/* 拆包 */
+/* 拆包：按住上緣往旁邊撕 */
 .pack-sec{position:relative;overflow:hidden;background:radial-gradient(60% 70% at 50% 62%,#24324c 0,var(--ink) 100%)}
 .pack-sec .wrap{position:relative;text-align:center}
-.pack-sec canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
-.table{position:relative;height:540px;margin-top:32px;perspective:1400px}
-.pack{position:absolute;left:50%;top:20px;width:290px;height:470px;margin-left:-145px;transform:rotate(-4deg);transition:transform .25s}
-.pack:hover{transform:rotate(0) scale(1.03)}
-.pack b{position:absolute;inset:0;overflow:hidden;background:var(--red);--z:polygon(0 1.6%,4% 0,8% 1.6%,12% 0,16% 1.6%,20% 0,24% 1.6%,28% 0,32% 1.6%,36% 0,40% 1.6%,44% 0,48% 1.6%,52% 0,56% 1.6%,60% 0,64% 1.6%,68% 0,72% 1.6%,76% 0,80% 1.6%,84% 0,88% 1.6%,92% 0,96% 1.6%,100% 0,100% 98.4%,96% 100%,92% 98.4%,88% 100%,84% 98.4%,80% 100%,76% 98.4%,72% 100%,68% 98.4%,64% 100%,60% 98.4%,56% 100%,52% 98.4%,48% 100%,44% 98.4%,40% 100%,36% 98.4%,32% 100%,28% 98.4%,24% 100%,20% 98.4%,16% 100%,12% 98.4%,8% 100%,4% 98.4%,0 100%);clip-path:var(--z)}
+.pack-sec>canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+.pack-sec>#tear{left:50%;right:auto;width:min(100%,900px);margin-left:calc(min(100%,900px)/-2)}
+.table{--pw:290px;--ph:470px;--cw:240px;position:relative;height:540px;margin-top:32px;perspective:1400px}
+.pack{position:absolute;left:50%;top:20px;width:var(--pw);height:var(--ph);margin-left:calc(var(--pw)/-2);padding:0;border:0;background:none;color:#fff;cursor:grab;transform:rotate(-4deg);touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.pack:focus-visible{outline:3px solid #8cc2ff;outline-offset:14px}
+.pack.held{cursor:grabbing}
+.pack *{pointer-events:none}
+.pack .pin,.pack .bot,.pack .top{position:absolute;inset:0;display:block}
+.pack .pin{background:linear-gradient(90deg,#39435a,#aeb8c8 22%,#6a7589 48%,#c3ccd9 70%,#3f4a61)}
+.pack .top{clip-path:inset(0 0 87% 0)}
+.pack .bot{clip-path:inset(12% 0 0 0)}
+.pack .top canvas,.pack .lip{position:absolute;left:0;top:0;display:block}
+.pack b{position:absolute;inset:0;overflow:hidden;background:var(--red);clip-path:polygon(0 0,100% 0,100% 98.4%,96% 100%,92% 98.4%,88% 100%,84% 98.4%,80% 100%,76% 98.4%,72% 100%,68% 98.4%,64% 100%,60% 98.4%,56% 100%,52% 98.4%,48% 100%,44% 98.4%,40% 100%,36% 98.4%,32% 100%,28% 98.4%,24% 100%,20% 98.4%,16% 100%,12% 98.4%,8% 100%,4% 98.4%,0 100%)}
 .pack .art{position:absolute;left:-62px;top:52px;height:330px;width:auto;max-width:none}
 .pack .ttl{position:absolute;left:0;right:0;bottom:46px;font-family:var(--big);font-weight:400;font-size:78px;line-height:1;color:var(--ink);background:var(--gold);transform:rotate(-4deg) scaleX(1.1);padding:4px 0 8px}
 .pack .cnt{position:absolute;left:0;right:0;bottom:22px;font-size:14px;font-weight:800;color:#fff}
-.pack .crimp{position:absolute;left:0;right:0;height:34px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.28) 0 2px,rgba(0,0,0,.12) 2px 5px)}
+.pack .crimp{position:absolute;left:0;right:0;bottom:0;height:20px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.28) 0 2px,rgba(0,0,0,.12) 2px 5px)}
+.pack .vol{position:absolute;inset:0;background:linear-gradient(90deg,rgba(6,9,16,.42),rgba(6,9,16,0) 8%,rgba(255,255,255,.2) 15%,rgba(255,255,255,0) 27%,rgba(255,255,255,0) 74%,rgba(255,255,255,.1) 84%,rgba(6,9,16,0) 91%,rgba(6,9,16,.42))}
 .pack .foil{position:absolute;inset:0;background:linear-gradient(112deg,rgba(255,255,255,0) 30%,rgba(255,255,255,.5) 46%,rgba(140,194,255,.35) 52%,rgba(255,255,255,0) 66%);background-size:260% 100%;animation:sheen 3.6s linear infinite}
+.pack .top .foil{clip-path:polygon(0% 1.6%,4% 0,8% 1.6%,12% 0,16% 1.6%,20% 0,24% 1.6%,28% 0,32% 1.6%,36% 0,40% 1.6%,44% 0,48% 1.6%,52% 0,56% 1.6%,60% 0,64% 1.6%,68% 0,72% 1.6%,76% 0,80% 1.6%,84% 0,88% 1.6%,92% 0,96% 1.6%,100% 0,100% 100%,0 100%)}
 @keyframes sheen{from{background-position:130% 0}to{background-position:-60% 0}}
-.pack .top,.pack .bot{position:absolute;inset:0;transition:transform .55s cubic-bezier(.3,0,.7,1),opacity .55s}
-.pack .top{clip-path:inset(0 0 87% 0)}
-.pack .bot{clip-path:inset(13% 0 0 0)}
-.pack.open{pointer-events:none}
-.pack.open .top{transform:translate(120px,-190px) rotate(38deg);opacity:0}
-.pack.open .bot{transform:translateY(260px) scale(.9);opacity:0;transition-delay:.18s}
+.pack .deck{position:absolute;left:calc(50% - var(--cw)/2);top:64px;width:var(--cw);aspect-ratio:9/15;display:block;clip-path:inset(-300px -300px 64px -300px)}
+.pack .deck i{position:absolute;inset:0;border-radius:12px;background:repeating-linear-gradient(135deg,#1b2538 0 14px,#202c43 14px 28px);border:7px solid #f4f6fa;display:grid;place-items:center;font:400 46px var(--big);color:#f4f6fa}
+.pack .deck i:nth-child(1){transform:rotate(-1.6deg)}.pack .deck i:nth-child(2){transform:rotate(1.2deg)}
+.pack .deck::before{content:"";position:absolute;left:50%;top:50%;width:620px;height:620px;margin:-310px;border-radius:50%;background:radial-gradient(closest-side,var(--gl,#8cc2ff),transparent);opacity:0}
+.pack.open .deck{transform:translateY(-84px);clip-path:inset(-300px);transition:transform .5s cubic-bezier(.2,.9,.25,1) .06s,clip-path .5s cubic-bezier(.2,.9,.25,1) .06s}
+.pack.open .deck::before{animation:halo 1s .06s ease-out both}
+@keyframes halo{0%{opacity:0;transform:scale(.3)}35%{opacity:.6}100%{opacity:0;transform:scale(1.15)}}
+.pack.open .bot,.pack.open .pin{transform:translateY(300px) scale(.94);opacity:0;transition:transform .5s cubic-bezier(.5,0,.8,.5) .3s,opacity .24s .52s}
+.pack.gone{visibility:hidden}
+/* 示範手勢：一顆光點沿著封口滑過去 */
+.pack .ghost{position:absolute;left:0;top:26px;width:46px;height:46px;border-radius:50%;border:3px solid #fff;background:rgba(255,255,255,.28);box-shadow:0 0 0 7px rgba(255,255,255,.16);opacity:0;animation:ghost 3.4s 1.2s infinite}
+.pack .ghost::before{content:"";position:absolute;right:50%;top:50%;width:130px;height:4px;margin-top:-2px;background:linear-gradient(90deg,transparent,#fff);z-index:-1}
+@keyframes ghost{0%{transform:translateX(-14px) scale(1.5);opacity:0}12%{transform:translateX(-8px) scale(1);opacity:1}58%{transform:translateX(calc(var(--pw) - 40px));opacity:1}70%,100%{transform:translateX(calc(var(--pw) - 26px));opacity:0}}
+.pack.used .ghost{display:none}
+.howto{position:absolute;left:0;right:0;bottom:6px;font-size:17px;font-weight:800;color:#fff;transition:opacity .25s}
+.table.done .howto{opacity:0}
 .cards{position:absolute;inset:0;display:none;justify-content:center;gap:34px;align-items:flex-start}
 .cards.on{display:flex}
-.card{position:relative;width:240px;text-align:left;animation:deal .6s cubic-bezier(.16,1,.3,1) both}
-.card:nth-child(2){animation-delay:.09s}.card:nth-child(3){animation-delay:.18s}
-@keyframes deal{from{transform:translateY(160px) scale(.6) rotate(var(--r,0deg));opacity:0}}
+.card{position:relative;width:var(--cw);text-align:left}
+.card:nth-child(1){z-index:3}.card:nth-child(2){z-index:2}
+#again:disabled{opacity:.5;cursor:default}
+.pack-sec .sub{word-break:keep-all;text-wrap:balance}
+@media(max-width:760px){.pack-sec .after .btn{padding-inline:12px;font-size:16px}}
+@media(prefers-reduced-motion:reduce){.pack .ghost,.pack .foil{animation:none}.pack .ghost{display:none}}
 .flip{display:block;position:relative;aspect-ratio:9/15;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.3,.2,.2,1);transform:rotateY(180deg)}
 .card.up .flip{transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg))}
 .card.up.live .flip{transition-duration:.12s}
@@ -948,8 +971,7 @@ footer p a{color:#fff;text-decoration:underline;text-underline-offset:3px}
   .hero .cta .w{flex-basis:100%;min-height:56px}
   .hero .cta .btn{padding-inline:10px}
   .hero .cta .btn:not(.w){flex:1;min-height:48px;padding:6px 8px;font-size:16px}
-  .table{height:500px}
-  .pack{width:260px;height:420px;margin-left:-130px}
+  .table{--pw:260px;--ph:420px;--cw:230px;height:500px}
   .pack .art{height:300px;left:-60px}
   .cards{justify-content:flex-start;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:-20px;padding:0 calc(50vw - 115px);scrollbar-width:none}
   .cards::-webkit-scrollbar{display:none}
