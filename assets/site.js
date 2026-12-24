@@ -96,7 +96,7 @@ function field(cv) {
   const go = () => { if (hold || !seen) v.pause(); else v.play().catch(() => {}); };
   v.muted = true;
   v.addEventListener('playing', () => { v.classList.add('on'); btn.hidden = false; });
-  const load = () => { v.src = BG_VIDEO[innerWidth < 760 ? 1 : 0]; new IntersectionObserver(([x]) => { seen = x.isIntersecting; go(); }).observe($('#hero')); };
+  const load = () => { if (navigator.connection?.saveData) return; v.src = BG_VIDEO[innerWidth < 760 ? 1 : 0]; new IntersectionObserver(([x]) => { seen = x.isIntersecting; go(); }).observe($('#hero')); };
   document.readyState === 'complete' ? load() : window.addEventListener('load', load);
   btn.addEventListener('click', () => { hold = !hold; btn.classList.toggle('off', hold); btn.setAttribute('aria-label', hold ? '播放背景影片' : '暫停背景影片'); go(); });
 })();
@@ -619,4 +619,12 @@ if (brief) {
 $$('footer a[href^="mailto:"]').forEach(a => {
   const en = document.documentElement.lang === 'en', t = en ? 'Copy' : '複製', b = el('button', 'mcopy', t); b.type = 'button'; b.setAttribute('aria-label', en ? 'Copy email address' : '複製信箱');
   b.onclick = async () => { b.textContent = await clip(MAIL) ? (en ? 'Copied' : '已複製') : MAIL; setTimeout(() => b.textContent = t, 1800); }; a.after(b);
+});
+
+/* 手機首頁：遊戲和訂閱四格改左右滑，下面的小格子顯示滑到第幾張 */
+$$('.games, .perks').forEach(list => {
+  const items = [...list.children], bar = el('div', 'swdots'); bar.setAttribute('aria-hidden', 'true');
+  bar.append(...items.map(() => el('i'))); list.after(bar);
+  const paint = () => { const max = list.scrollWidth - list.clientWidth, k = max > 4 ? Math.round(list.scrollLeft / max * (items.length - 1)) : 0; [...bar.children].forEach((d, i) => d.classList.toggle('on', i === k)); };
+  list.addEventListener('scroll', paint, { passive: true }); paint();
 });

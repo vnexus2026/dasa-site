@@ -776,6 +776,22 @@ footer p a{display:inline-block;padding:9px 2px}
 #play{margin:auto}
 @media(max-width:760px){.navup .upbtn{display:none}}
 
+/* 手機首頁：左右滑 */
+.swdots{display:none}
+@media(max-width:760px){
+  .games,.perks{display:flex;flex-direction:row;gap:12px;margin-inline:-20px;padding-inline:20px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:20px;scrollbar-width:none}
+  .games::-webkit-scrollbar,.perks::-webkit-scrollbar{display:none}
+  .games li,.games li.on{flex:0 0 66%;height:330px;scroll-snap-align:start}
+  .games img{width:100%;height:100%;aspect-ratio:auto;transform:translate(-50%,-50%)}
+  .games a::after{background:linear-gradient(transparent 45%,rgba(11,15,23,.94) 80%)}
+  .perks li{flex:0 0 82%;scroll-snap-align:start}
+  .perks li a,.perks li button,.p-pals a{height:380px}
+  .swdots{display:flex;gap:6px;margin-top:16px}
+  .swdots i{width:26px;height:4px;background:#3a465c;transition:background .2s}
+  .swdots i.on{background:var(--gold)}
+}
+@media(max-width:760px){.p-live .art img{height:88%;right:-120px;bottom:70px}.p-live .art::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 38%,#b51d25 72%)}}
+
 /* 新企劃、轉盤 */
 .inner{padding:140px 0 96px}
 .soon{margin:40px 0 36px}
