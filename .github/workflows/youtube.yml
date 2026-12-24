@@ -24,3 +24,8 @@ jobs:
           git -c user.name=Claude -c user.email=noreply@anthropic.com commit -qm "Update YouTube tutorials"
           git pull -q --rebase && git push -q
           gh api -X POST repos/${{ github.repository }}/pages/builds
+      - name: 通知 Bing（ChatGPT 搜尋會用到）有新內容
+        run: |
+          H=www.apexdasa.com; K=d4a5a09e61c74b7f8b2f6c0e35a17d92
+          sleep 90
+          curl -sS -m 30 "https://api.indexnow.org/indexnow?url=https://$H/apex/&key=$K" -w '%{http_code}\n' || true

@@ -529,5 +529,28 @@ if (matchMedia('(hover:none)').matches) {
   }
 }
 
-/* 金老六獎：拆信封 */
-document.querySelectorAll('.env').forEach(b => b.addEventListener('click', () => b.setAttribute('aria-expanded', b.getAttribute('aria-expanded') !== 'true')));
+/* 金老六獎：開獎 */
+document.querySelectorAll('.nom').forEach(n => {
+  const w = n.querySelector('.gwin'), r = n.querySelector('.rev'); let t;
+  r.addEventListener('click', () => {
+    const i = document.createElement('i'), b = document.createElement('b'), s = document.createElement('span'), x = document.createElement('button');
+    i.textContent = '得獎的是'; b.textContent = w.dataset.w; s.textContent = w.dataset.s; x.textContent = '回到入圍作品'; x.type = 'button';
+    x.onclick = () => { clearTimeout(t); n.classList.remove('dark'); w.classList.remove('on'); r.focus({ preventScroll: true }); setTimeout(() => w.replaceChildren(), 800); };
+    w.replaceChildren(i, b, s, x); n.classList.add('dark'); t = setTimeout(() => w.classList.add('on'), 1900);
+  });
+});
+/* 金老六獎：金粉 */
+{
+  const c = document.querySelector('#dust');
+  if (c && !matchMedia('(prefers-reduced-motion:reduce)').matches) {
+    const x = c.getContext('2d'); let W, H, on = true, last = 0; const d = Math.min(2, devicePixelRatio || 1);
+    const size = () => { W = c.width = c.clientWidth * d; H = c.height = c.clientHeight * d; }; size(); addEventListener('resize', size);
+    const P = Array.from({ length: innerWidth < 760 ? 60 : 130 }, () => ({ x: Math.random(), y: Math.random(), z: .25 + Math.random() ** 2 * 1.9, s: Math.random() * 6.3, v: .3 + Math.random() }));
+    new IntersectionObserver(([e]) => { on = e.isIntersecting; }).observe(c);
+    (function f(t) {
+      requestAnimationFrame(f); if (!on || t - last < 30) return; last = t; x.clearRect(0, 0, W, H); x.globalCompositeOperation = 'lighter';
+      for (const p of P) { p.y -= .00042 * p.v * p.z; p.x += Math.sin(t / 2600 + p.s) * .00022; if (p.y < -.03) { p.y = 1.03; p.x = Math.random(); }
+        const a = (.25 + .75 * Math.max(0, Math.sin(t / 900 * p.v + p.s))) * (p.z > 1.4 ? .16 : .75), r = p.z * (p.z > 1.4 ? 3.4 : 1) * d; const g = x.createRadialGradient(p.x * W, p.y * H, 0, p.x * W, p.y * H, r * 2); g.addColorStop(0, `rgba(255,222,150,${a})`); g.addColorStop(1, 'rgba(255,190,90,0)'); x.fillStyle = g; x.fillRect(p.x * W - r * 2, p.y * H - r * 2, r * 4, r * 4); }
+    })(0);
+  }
+}
