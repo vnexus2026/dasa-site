@@ -227,7 +227,7 @@ function writeLetter() {
   ];
   const subject = `合作邀約：${who || '（品牌名稱）'} × Dasa`, body = parts.map(p => Array.isArray(p) ? p[0] : p).join('');
   $('#subj').textContent = subject;
-  $('#body').replaceChildren(...parts.map(p => Array.isArray(p) && p[1] ? el('mark', '', p[0]) : Array.isArray(p) ? p[0] : p));
+  $('#body').replaceChildren(...parts.map(p => Array.isArray(p) ? el(p[1] ? 'mark' : 'b', '', p[0]) : p));
   const s = encodeURIComponent(subject), b = encodeURIComponent(body);
   $('#mailto').href = `mailto:${MAIL}?subject=${s}&body=${encodeURIComponent(body.replace(/\n/g, '\r\n'))}`;
   $('#gmail').href = `https://mail.google.com/mail/?view=cm&fs=1&to=${MAIL}&su=${s}&body=${b}`;
@@ -453,6 +453,10 @@ if ($('#find')) {
     sers.forEach(s => { let k = 0; s.querySelectorAll('.vids a').forEach(a => { a.hidden = q && !norm(a.title).includes(q); if (!a.hidden) k++; }); s.hidden = !k; n += k; });
     $('#cnt').textContent = q ? (n ? `找到 ${n} 支` : '沒找到，換個字試試') : '';
   });
+  $$('.hot button').forEach(b => b.onclick = () => { $('#find').value = b.textContent; $('#find').dispatchEvent(new Event('input')); $('#cnt').scrollIntoView({ block: 'center', behavior: 'smooth' }); });
+  const bar = $('.jump .wrap'), tabs = $$('.jump a');
+  const spy = () => { let k = -1; sers.forEach((s, i) => { if (!s.hidden && s.getBoundingClientRect().top < 200) k = i; }); tabs.forEach((t, i) => { const on = i === k; if (on && !t.classList.contains('on')) bar.scrollTo({ left: t.offsetLeft - 60, behavior: 'smooth' }); t.classList.toggle('on', on); }); };
+  addEventListener('scroll', spy, { passive: true }); spy();
   $$('.more').forEach(b => b.onclick = () => { b.previousElementSibling.classList.add('all'); b.remove(); });
   const box = $('#play'), tube = $('#tube');
   $$('.vids a').forEach(a => a.addEventListener('click', e => {

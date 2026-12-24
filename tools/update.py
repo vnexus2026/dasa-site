@@ -82,11 +82,11 @@ def render(data, root=ROOT):
             for v in g:
                 t = clean(v['t'], key); u = ('https://www.youtube.com/shorts/' if v['short'] else 'https://www.youtube.com/watch?v=') + v['id']; items.append((t, u))
                 pic = f"https://i.ytimg.com/vi/{v['id']}/" + ('oar2.jpg' if v['short'] else 'mqdefault.jpg')
-                cards += f'<a href="{u}" data-v="{v["id"]}" title="{E(t)}" target="_blank" rel="noopener"><img src="{pic}" loading="lazy" alt=""><b>{E(t)}</b><small>{views(v.get("v"))}</small></a>\n'
+                cards += f'<a href="{u}" data-v="{v["id"]}" title="{E(t)}" target="_blank" rel="noopener"><span class="th"><img src="{pic}" loading="lazy" alt=""></span><b>{E(t)}</b><small>{views(v.get("v"))}</small></a>\n'
             lim = 8 if wide else 12
             body += f'<div class="vids{" w" if wide else ""}">\n{cards}</div>' + (f'<button class="btn more" type="button">看全部 {len(g)} 支</button>' if len(g) > lim else '') + '\n'
-        secs.append(f'<div class="ser" id="{key}"><h2>{E(name)}</h2><p class="sub">{E(note)}</p>\n{body}</div>')
-    block = f'  <section class="sec" style="padding-bottom:0">\n    <div class="wrap">\n<div class="jump">{"".join(nav)}</div>\n' + '\n'.join(secs) + '\n    </div>\n  </section>\n'
+        secs.append(f'<section class="ser" id="{key}"><div class="wrap"><div class="sh"><div><h2>{E(name)}</h2><p class="sub">{E(note)}</p></div><span class="tot"><b class="num">{len(vs)}</b> 支</span></div>\n{body}</div></section>')
+    block = f'<nav class="jump" aria-label="教學分類"><div class="wrap">{"".join(nav)}</div></nav>\n' + '\n'.join(secs) + '\n'
     ld = json.dumps({'@context': 'https://schema.org', '@type': 'ItemList', 'name': 'Dasa 的 APEX 教學影片', 'numberOfItems': len(items), 'itemListElement': [{'@type': 'ListItem', 'position': i + 1, 'name': t, 'url': u} for i, (t, u) in enumerate(items)]}, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
     new = re.sub(r'<!--AUTO:list-->.*?<!--/AUTO:list-->', lambda m: f'<!--AUTO:list-->\n{block}<script type="application/ld+json">{ld}</script>\n<!--/AUTO:list-->', s, flags=re.S)
     if new != s: open(page, 'w', encoding='utf-8').write(new)
