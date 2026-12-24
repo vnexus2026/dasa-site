@@ -465,13 +465,27 @@ if ($('#find')) {
   const spy = () => { let k = -1; sers.forEach((s, i) => { if (!s.hidden && s.getBoundingClientRect().top < 200) k = i; }); tabs.forEach((t, i) => { const on = i === k; if (on && !t.classList.contains('on')) bar.scrollTo({ left: t.offsetLeft - 60, behavior: 'smooth' }); t.classList.toggle('on', on); }); };
   addEventListener('scroll', spy, { passive: true }); spy();
   $$('.more').forEach(b => b.onclick = () => { b.previousElementSibling.classList.add('all'); b.remove(); });
-  const box = $('#play'), tube = $('#tube');
-  $$('.vids a').forEach(a => a.addEventListener('click', e => {
-    if (e.metaKey || e.ctrlKey || e.shiftKey || !box.showModal) return;
-    e.preventDefault(); const f = el('iframe'); f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; f.allowFullscreen = true; f.referrerPolicy = 'strict-origin-when-cross-origin'; f.title = a.title;
-    f.src = `https://www.youtube-nocookie.com/embed/${a.dataset.v}?autoplay=1&playsinline=1&rel=0`; tube.className = a.closest('.w') ? '' : 'v'; tube.replaceChildren(f); $('#orig').href = a.href; box.showModal();
-  }));
+  /* 播放：上一支／下一支、看過的打勾、下次接著看 */
+  const box = $('#play'), tube = $('#tube'), all = $$('.vids a'), SEEN = 'dasa-seen';
+  let seen = []; try { seen = JSON.parse(localStorage.getItem(SEEN)) || []; } catch (_) {} if (!Array.isArray(seen)) seen = [];
+  const mark = a => { if (a.classList.contains('wat')) return; a.classList.add('wat'); a.querySelector('.th').append(el('em', 'wtag', '看過')); };
+  all.forEach(a => seen.includes(a.dataset.v) && mark(a));
+  const list = a => [...a.closest('.ser').querySelectorAll('.vids a')].filter(x => !x.hidden);
+  let now;
+  const near = d => { const l = list(now); return l[l.indexOf(now) + d]; };
+  const play = a => {
+    now = a; const f = el('iframe'); f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; f.allowFullscreen = true; f.referrerPolicy = 'strict-origin-when-cross-origin'; f.title = a.title;
+    f.src = `https://www.youtube-nocookie.com/embed/${a.dataset.v}?autoplay=1&playsinline=1&rel=0`; tube.className = a.closest('.w') ? '' : 'v'; tube.replaceChildren(f); $('#orig').href = a.href; $('#ptit').textContent = a.title;
+    $('#pprev').disabled = !near(-1); $('#pnext').disabled = !near(1);
+    mark(a); seen = seen.filter(v => v !== a.dataset.v).concat(a.dataset.v).slice(-400); try { localStorage.setItem(SEEN, JSON.stringify(seen)); } catch (_) {}
+    if (!box.open) box.showModal();
+  };
+  all.forEach(a => a.addEventListener('click', e => { if (e.metaKey || e.ctrlKey || e.shiftKey || !box.showModal) return; e.preventDefault(); play(a); }));
+  $('#pprev').onclick = () => near(-1) && play(near(-1)); $('#pnext').onclick = () => near(1) && play(near(1));
+  box.addEventListener('keydown', e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d && near(d)) play(near(d)); });
   $('#shut').onclick = () => box.close(); box.addEventListener('click', e => { if (e.target === box) box.close(); }); box.addEventListener('close', () => tube.replaceChildren());
+  const last = all.find(a => a.dataset.v === seen[seen.length - 1]);
+  if (last && box.showModal) { const l = list(last), nx = l.slice(l.indexOf(last) + 1).find(a => !a.classList.contains('wat')); if (nx) { const r = $('#reup'); r.append(el('b', '', '接著看'), el('span', '', nx.title)); r.hidden = false; r.onclick = () => play(nx); } }
 }
 
 /* 常見問題：左選右看，手機收合 */
@@ -574,3 +588,35 @@ document.querySelectorAll('.nom').forEach(n => {
     }).catch(() => {});
   }
 }
+
+/* 手機往下滑收起選單、往上滑叫回來；滑遠了給一顆回頂端 */
+{
+  const root = document.documentElement, up = el('button', 'upbtn'); let y = scrollY;
+  up.type = 'button'; up.setAttribute('aria-label', '回到最上面'); up.hidden = true; up.onclick = () => { scrollTo({ top: 0, behavior: calm ? 'instant' : 'smooth' }); };
+  document.body.append(up);
+  addEventListener('scroll', () => {
+    const n = Math.max(0, scrollY), d = n - y; if (Math.abs(d) < 8) return; y = n;
+    root.classList.toggle('navup', d > 0 && n > 160); up.hidden = n < innerHeight * 1.6;
+  }, { passive: true });
+  nav.addEventListener('focusin', () => root.classList.remove('navup'));
+}
+
+/* 工商頁：段落快捷列 */
+if ($('.jump.bj')) {
+  const bar = $('.jump.bj .wrap'), tabs = $$('.jump.bj a'), secs = tabs.map(t => $(t.getAttribute('href')));
+  const spy = () => { let k = -1; secs.forEach((s, i) => { if (s.getBoundingClientRect().top < 200) k = i; }); tabs.forEach((t, i) => { const on = i === k; if (on && !t.classList.contains('on')) bar.scrollTo({ left: t.offsetLeft - 60, behavior: 'smooth' }); t.classList.toggle('on', on); }); };
+  addEventListener('scroll', spy, { passive: true }); spy();
+}
+
+/* 合作信：填到一半重新整理或切頁，回來還在（只存在這個分頁，關掉就沒了） */
+if (brief) {
+  const K = 'dasa-brief'; let old; try { old = JSON.parse(sessionStorage.getItem(K)); } catch (_) {}
+  if (Array.isArray(old)) { [...brief.elements].forEach(i => { if (!i.name) return; const v = old.filter(p => p[0] === i.name).map(p => p[1]); if (i.type === 'radio' || i.type === 'checkbox') i.checked = v.includes(i.value); else i.value = v[0] || ''; }); writeLetter(); }
+  brief.addEventListener('input', () => { try { sessionStorage.setItem(K, JSON.stringify([...new FormData(brief)])); } catch (_) {} });
+}
+
+/* 頁尾信箱：一鍵複製，沒裝信箱程式也能用 */
+$$('footer a[href^="mailto:"]').forEach(a => {
+  const en = document.documentElement.lang === 'en', t = en ? 'Copy' : '複製', b = el('button', 'mcopy', t); b.type = 'button'; b.setAttribute('aria-label', en ? 'Copy email address' : '複製信箱');
+  b.onclick = async () => { b.textContent = await clip(MAIL) ? (en ? 'Copied' : '已複製') : MAIL; setTimeout(() => b.textContent = t, 1800); }; a.after(b);
+});

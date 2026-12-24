@@ -736,6 +736,46 @@ tbody tr{border-color:var(--line)!important}
 .seen p+p{padding-left:40px;border-left:1px solid rgba(255,255,255,.28)}
 @media(max-width:760px){.seen{gap:10px 20px;margin-top:14px}.seen b{font-size:29px}.seen p+p{padding-left:20px}.hero .say .seen p{font-size:13px}.hero{--h:max(660px,min(100svh,860px))}}
 
+/* 使用體驗：換頁淡入、選單收合、回頂端、快捷列、頁尾好按 */
+@view-transition{navigation:auto}
+.nav{view-transition-name:sitenav}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.18s}
+@media(prefers-reduced-motion:reduce){@view-transition{navigation:none}}
+.skipto{position:fixed;left:12px;top:-80px;z-index:90;background:#fff;color:var(--ink);font-weight:800;padding:12px 18px}
+.skipto:focus{top:12px}
+.upbtn{position:fixed;right:18px;bottom:18px;z-index:40;width:48px;height:48px;border:0;background:#c41e27;color:#fff;cursor:pointer;clip-path:polygon(0 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%)}
+.upbtn::before{content:"";position:absolute;left:17px;top:20px;width:12px;height:12px;border:solid currentColor;border-width:3px 0 0 3px;transform:rotate(45deg)}
+.upbtn:hover{background:var(--gold);color:var(--ink)}
+.upbtn[hidden]{display:none}
+.jump.bj{padding-top:12px;border:0;box-shadow:0 1px 0 var(--line)}
+#p-business .sec[id]{scroll-margin-top:120px}
+footer p a{display:inline-block;padding:9px 2px}
+.mcopy{border:1px solid #4a566c;background:none;color:#fff;font:inherit;font-size:14px;font-weight:700;padding:6px 12px;margin-left:10px;border-radius:4px;cursor:pointer}
+.mcopy:hover{background:#fff;color:var(--ink)}
+.letter .send .alt{padding-block:10px}
+#ptit{font-weight:800;font-size:17px;line-height:1.4;margin-top:12px}
+.pbar{display:flex;align-items:center;gap:10px}
+.pbar .btn{min-height:46px;padding:8px 20px;font-size:16px}
+.pbar .btn:disabled{opacity:.35;cursor:default}
+.pbar #orig{margin-left:auto;padding:10px 0}
+#play #tube.v iframe{height:min(66vh,700px)}
+.vids .wat .th img{opacity:.45}
+.vids .wtag{position:absolute;z-index:3;right:0;top:0;padding:4px 10px;background:#0b0f17;color:#cfd6e2;font-style:normal;font-weight:700;font-size:13px}
+.reup{display:flex;align-items:center;gap:12px;max-width:100%;margin-top:14px;padding:0 18px 0 0;min-height:46px;border:0;background:var(--ink);color:#fff;font:inherit;font-size:16px;text-align:left;cursor:pointer}
+.reup[hidden]{display:none}
+.reup b{flex:none;align-self:stretch;display:flex;align-items:center;padding:0 16px;background:var(--gold);color:var(--ink)}
+.reup span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.reup:hover{background:#000}
+@media(max-width:760px){
+  .nav,.jump{transition:transform .22s,top .22s}
+  .navup .nav{transform:translateY(-100%)}
+  .navup .jump{top:0}
+  .upbtn{right:14px;bottom:calc(14px + env(safe-area-inset-bottom))}
+}
+@media(prefers-reduced-motion:reduce){.nav,.jump{transition:none}}
+#play{margin:auto}
+@media(max-width:760px){.navup .upbtn{display:none}}
+
 /* 新企劃、轉盤 */
 .inner{padding:140px 0 96px}
 .soon{margin:40px 0 36px}
