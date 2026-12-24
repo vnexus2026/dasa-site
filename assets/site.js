@@ -7,7 +7,7 @@ if (performance.getEntriesByType('navigation')[0]?.type === 'reload') {
 }
 const ROOT = document.currentScript.src.replace(/assets\/site\.js.*$/, '');
 /* ========== 平常會改的東西都在這 ========== */
-const FANS = { youtube: 20500, tiktok: 8400, instagram: 4435, twitch: 1733, x: 1400 };  // 粉絲數
+const FANS = { youtube: 20500, tiktok: 8868, instagram: 5143, twitch: 1733, x: 1644 };  // 粉絲數
 const START_PAGE = 'home';  // 打開時先顯示哪一頁：home / business / soon / roulette
 const BG_VIDEO = [ROOT + 'hero_d.mp4', ROOT + 'hero_m.mp4'];  // 首屏背景影片：電腦版（橫式）、手機版（直式）
 const SLOTS = [  // 常開台時段：開始、結束、說明、是否只有平日

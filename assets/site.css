@@ -726,6 +726,8 @@ tbody tr{border-color:var(--line)!important}
 .g3 td b{color:var(--gold)}.g3 tbody th,.g3 tbody td{height:74px}
 @media(max-width:760px){.g3 tbody tr{display:block}.g3 tbody td{display:block;margin-top:4px}.g3 tbody th,.g3 tbody td{height:auto}}
 
+.asof{margin-top:16px;font-size:14px;color:var(--dim)}
+
 /* 新企劃、轉盤 */
 .inner{padding:140px 0 96px}
 .soon{margin:40px 0 36px}
