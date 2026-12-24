@@ -354,6 +354,36 @@ tbody tr{border-color:var(--line)!important}
 .faq dt{margin:0!important;padding:15px 22px;background:#26324a;color:var(--gold)!important}
 .faq dd{margin:0!important;padding:16px 22px 22px;color:#d5dce8}
 @media(max-width:760px){.faq{gap:14px!important}.faq dt{padding:13px 16px}.faq dd{padding:14px 16px 18px}}
+/* 常見問題主從版：左邊問題、右邊答案；手機收合 */
+.faq.md{display:block;position:relative}
+.faq.md>div{background:none;display:block}
+.faq.md dt{padding:0;background:none}
+.faq.md dt button{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;min-height:60px;padding:12px 20px;border:0;border-bottom:1px solid var(--ink);background:var(--ink2);color:#cfd6e2;font:inherit;font-size:19px;text-align:left;cursor:pointer;transition:background .15s,color .15s}
+.faq.md dt button:hover{background:#26324a;color:#fff}
+.faq.md dt button::after{content:"";flex:none;width:9px;height:9px;border:solid currentColor;border-width:3px 3px 0 0;transform:rotate(45deg);opacity:.55}
+.faq.md .on dt button{background:#b81c24;color:#fff}
+.faq.md .on dt button::after{opacity:1}
+.faq.md dt button:focus-visible{outline:3px solid #8cc2ff;outline-offset:-3px}
+.faq.md dd{display:none;background:#1f2a3f;color:#e3e8f0}
+.faq.md .on dd{display:block}
+.faq.md .k{display:block;color:var(--gold);font-family:var(--head);font-weight:900;line-height:1.3;text-wrap:balance}
+@media(min-width:761px){
+  .faq.md{min-height:240px}
+  .faq.md>div{width:40%}
+  .faq.md dd{position:absolute;left:40%;right:0;top:0;bottom:0;padding:24px 48px;font-size:20px;line-height:1.8}
+  .faq.md .on dd{display:flex;flex-direction:column;justify-content:center}
+  .faq.md .k{font-size:clamp(30px,3.4vw,44px);margin-bottom:18px}
+}
+@media(max-width:760px){
+  .faq.md>div{margin-bottom:8px}
+  .faq.md dt button{border:0;font-size:18px;padding:12px 16px}
+  .faq.md dt button::after{transform:rotate(135deg);margin-top:-5px}
+  .faq.md .on dt button::after{transform:rotate(-45deg);margin-top:5px}
+  .faq.md dd{padding:18px 16px 20px}
+  .faq.md .k{font-size:24px;margin-bottom:8px}
+}
+.faq.md dd div{border:0;padding:0}
+@media(max-width:760px){.faq.md div:not([data-k])>dd>.k{display:none}}
 
 /* 新企劃、轉盤 */
 .inner{padding:140px 0 96px}

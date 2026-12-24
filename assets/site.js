@@ -462,3 +462,18 @@ if ($('#find')) {
   }));
   $('#shut').onclick = () => box.close(); box.addEventListener('click', e => { if (e.target === box) box.close(); }); box.addEventListener('close', () => tube.replaceChildren());
 }
+
+/* 常見問題：左選右看，手機收合 */
+document.querySelectorAll('dl.faq').forEach((dl, n) => {
+  const rows = [...dl.children], wide = matchMedia('(min-width:761px)');
+  const show = r => rows.forEach(x => { x.classList.toggle('on', x === r); x.querySelector('button').setAttribute('aria-expanded', x === r); });
+  rows.forEach((r, i) => {
+    const dt = r.querySelector('dt'), dd = r.querySelector('dd'), b = document.createElement('button'), k = document.createElement('strong'), p = document.createElement('div');
+    b.type = 'button'; b.textContent = dt.textContent; dd.id = 'faq' + n + '-' + i; b.setAttribute('aria-controls', dd.id);
+    k.className = 'k'; k.textContent = r.dataset.k || dt.textContent;
+    p.append(...dd.childNodes); dd.append(k, p); dt.replaceChildren(b);
+    b.onclick = () => show(!wide.matches && r.classList.contains('on') ? null : r);
+  });
+  dl.classList.add('md'); show(rows[0]);
+  wide.addEventListener('change', () => { if (wide.matches && !dl.querySelector('.on')) show(rows[0]); });
+});
