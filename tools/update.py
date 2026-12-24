@@ -25,8 +25,9 @@ def load():
 def fetch(old):
     import yt_dlp
     opt = {'extract_flat': 'in_playlist', 'quiet': True, 'ignoreerrors': True, 'extractor_args': {'youtube': {'lang': ['zh-TW']}, 'youtubetab': {'skip': ['authcheck']}}}
-    def grab(url, end=None):
-        with yt_dlp.YoutubeDL({**opt, **({'playlistend': end} if end else {})}) as y: r = y.extract_info(url, download=False) or {}
+    def grab(url, lang='zh-TW'):
+        opt['extractor_args']['youtube']['lang'] = [lang]
+        with yt_dlp.YoutubeDL(opt) as y: r = y.extract_info(url, download=False) or {}
         out = []
         for e in r.get('entries') or []:
             if e and e.get('title') and not re.match(r'\[(Private|Deleted)', e['title']):
@@ -34,8 +35,11 @@ def fetch(old):
         return out, r
     new = {'series': {}, 'subs': old.get('subs', 20500)}
     tabs = []
-    for tab, n in (('shorts', None if not old['series'] else 90), ('videos', None if not old['series'] else 40)):
-        got, info = grab(f'{CH}/{tab}', n); print(tab, len(got))
+    for tab in ('shorts', 'videos'):
+        got, info = grab(f'{CH}/{tab}'); print(tab, len(got))
+        if tab == 'shorts':  # 中文版的「1.9萬次」解析不出來，觀看數改用英文版抓
+            num = {g['id']: g['v'] for g in grab(f'{CH}/{tab}', 'en')[0]}
+            for g in got: g['v'] = num.get(g['id']) or g['v']
         for g in got: g['short'] = tab == 'shorts'
         tabs += got
         if info.get('channel_follower_count'): new['subs'] = info['channel_follower_count']
@@ -48,6 +52,8 @@ def fetch(old):
             except Exception as x: print('清單失敗', p, x)
         if len(got) < len(was) * .5: got = list(was.values()) + got
         if pat: got += [v for v in tabs if re.search(pat, v['t'])] + (list(was.values()) if not lists else [])
+        others = [q for k2, _, _, _, q in SERIES if q and k2 != key]
+        got = [v for v in got if (pat and re.search(pat, v['t'])) or not any(re.search(q, v['t']) for q in others)]
         seen, out = set(), []
         for v in got:
             if v['id'] in seen: continue
@@ -55,10 +61,12 @@ def fetch(old):
             v = {**v, 'v': k.get('v') or v.get('v') or o.get('v'), 's': v.get('s') or k.get('s') or o.get('s')}
             v['short'] = bool(k['short'] if k else v['short'] or o.get('short') or (v['s'] or 999) <= 60)
             out.append(v)
+        if key == 'fast': out.sort(key=lambda v: '一二三四五六七八九十'.find((re.search(r'第(.)課', v['t']) or ['', '十'])[1]))
         new['series'][key] = out; print(name, len(out))
     return new
 
-def clean(t):
+def clean(t, key=''):
+    if key in ('fast', 'rat', 'path', 'tilt'): t = re.sub(r'^\s*【[^】]*】\s*', '', t) or t
     t = re.sub(r'[#＃]\S+', '', t); t = re.sub(r'[｜|]\s*(APEX)?\s*(新手)?教學\s*$', '', t.strip())
     return re.sub(r'\s+', ' ', t).strip(' ｜|-－') or 'Dasa 教學'
 def views(n): return '' if not n else f'{n/10000:.1f}'.replace('.0', '') + ' 萬觀看' if n >= 10000 else f'{n:,} 觀看'
@@ -75,7 +83,7 @@ def render(data, root=ROOT):
             if not g: continue
             cards = ''
             for v in g:
-                t = clean(v['t']); u = ('https://www.youtube.com/shorts/' if v['short'] else 'https://www.youtube.com/watch?v=') + v['id']; items.append((t, u))
+                t = clean(v['t'], key); u = ('https://www.youtube.com/shorts/' if v['short'] else 'https://www.youtube.com/watch?v=') + v['id']; items.append((t, u))
                 pic = f"https://i.ytimg.com/vi/{v['id']}/" + ('oar2.jpg' if v['short'] else 'mqdefault.jpg')
                 cards += f'<a href="{u}" data-v="{v["id"]}" title="{E(t)}" target="_blank" rel="noopener"><img src="{pic}" loading="lazy" alt=""><b>{E(t)}</b><small>{views(v.get("v"))}</small></a>\n'
             lim = 8 if wide else 12
