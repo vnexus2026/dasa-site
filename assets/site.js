@@ -706,7 +706,7 @@ document.querySelectorAll('.nom').forEach(n => {
   const w = n.querySelector('.gwin'), r = n.querySelector('.rev'); let t;
   r.addEventListener('click', () => {
     const i = document.createElement('i'), b = document.createElement('b'), s = document.createElement('span'), x = document.createElement('button');
-    i.textContent = '得獎的是'; b.textContent = w.dataset.w; s.textContent = w.dataset.s; x.textContent = '回到入圍作品'; x.type = 'button';
+    i.textContent = '得獎的是'; b.textContent = w.dataset.w; w.dataset.s.split('|').forEach((x, k) => { if (k) s.append(document.createElement('wbr')); s.append(x); }); x.textContent = '回到入圍作品'; x.type = 'button';
     x.onclick = () => { clearTimeout(t); n.classList.remove('dark'); w.classList.remove('on'); r.focus({ preventScroll: true }); setTimeout(() => w.replaceChildren(), 800); };
     w.replaceChildren(i, b, s, x); n.classList.add('dark'); t = setTimeout(() => w.classList.add('on'), 1900);
   });
