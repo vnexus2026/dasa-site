@@ -343,6 +343,11 @@ tbody tr{border-color:var(--line)!important}
   td.num{font-size:34px;line-height:1}
 }
 @media(max-width:760px){tbody tr{align-items:center;row-gap:6px}td.num{font-size:32px;line-height:1.1}}
+/* 案例卡：縮圖撐滿、Logo 留邊 */
+.cases a{align-items:stretch}
+.cases a>img{height:100%;aspect-ratio:auto;min-height:190px}
+.cases a>div{padding:18px 0 16px;align-self:center}
+@media(max-width:760px){td.num{position:relative;top:4px}}
 
 /* 新企劃、轉盤 */
 .inner{padding:140px 0 96px}
