@@ -37,9 +37,6 @@ def fetch(old):
     tabs = []
     for tab in ('shorts', 'videos'):
         got, info = grab(f'{CH}/{tab}'); print(tab, len(got))
-        if tab == 'shorts':  # 中文版的「1.9萬次」解析不出來，觀看數改用英文版抓
-            num = {g['id']: g['v'] for g in grab(f'{CH}/{tab}', 'en')[0]}
-            for g in got: g['v'] = num.get(g['id']) or g['v']
         for g in got: g['short'] = tab == 'shorts'
         tabs += got
         if info.get('channel_follower_count'): new['subs'] = info['channel_follower_count']

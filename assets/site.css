@@ -323,6 +323,11 @@ tbody tr{border-color:var(--line)!important}
   .cases{grid-template-columns:1fr;gap:14px}.cases a{grid-template-columns:104px 1fr;gap:16px}.cases img{width:104px}
   .vids,.vids.w{grid-template-columns:1fr 1fr;gap:20px 12px}.vids:not(.all) a:nth-of-type(n+7){display:none}
 }
+.ser h2{word-break:normal;overflow-wrap:anywhere}
+.vids{grid-template-columns:repeat(6,minmax(0,1fr))}
+@media(max-width:1000px){.vids,.vids.w{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:760px){.vids,.vids.w{grid-template-columns:repeat(2,minmax(0,1fr))}.bhead .find{font-size:17px}}
+@media(max-width:420px){.nav li a{display:block;font-size:14.5px}}
 
 /* 新企劃、轉盤 */
 .inner{padding:140px 0 96px}
