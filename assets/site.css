@@ -423,8 +423,8 @@ tbody tr{border-color:var(--line)!important}
 .p-pals .art img:nth-child(1){height:300px;right:150px}
 .p-pals .art img:nth-child(2){height:290px;right:-72px}
 .p-pals .art img:nth-child(3){height:235px;right:44px}
-.p-pals a:hover img:nth-child(1){transform:translateY(-14px)}
-.p-pals a:hover img:nth-child(2){transform:translateY(-8px)}
+.p-pals a:hover img:nth-child(1){transform:scale(1.05)}
+.p-pals a:hover img:nth-child(2){transform:scale(1.04)}
 .p-pals a:hover img:nth-child(3){transform:scale(1.07)}
 .p-pals p{max-width:12.5em}
 @media(max-width:1000px){
@@ -510,7 +510,8 @@ tbody tr{border-color:var(--line)!important}
 /* APEX 教學頁 */
 .ahead{position:relative;overflow:hidden}
 .ahead .wrap{position:relative}
-.who2{position:absolute;right:max(-20px,calc(50vw - 660px));bottom:-120px;height:118%;width:auto;max-width:none}
+.ahead .lead{max-width:31em}
+.who2{position:absolute;right:max(-90px,calc(50vw - 770px));bottom:-50px;height:100%;width:auto;max-width:none}
 .hot{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px;font-weight:700;font-size:15px}
 .hot button{border:0;padding:6px 14px;background:#8f151c;color:#fff;font:inherit;border-radius:4px;cursor:pointer}
 .hot button:hover{background:#fff;color:var(--ink)}
@@ -538,13 +539,14 @@ tbody tr{border-color:var(--line)!important}
 #fast .vids{counter-reset:l}#fast .vids a{counter-increment:l}
 #fast .th::before{content:counter(l);position:absolute;z-index:1;left:0;top:0;min-width:46px;padding:5px 12px 7px;background:var(--gold);color:var(--ink);font:400 28px/1.15 var(--big);text-align:center}
 .vids b{-webkit-line-clamp:2}
-@media(max-width:1000px){.vids{grid-template-columns:repeat(4,minmax(0,1fr))}.who2{right:-190px}}
+@media(max-width:1000px){.vids{grid-template-columns:repeat(4,minmax(0,1fr))}.who2{display:none}}
 @media(max-width:760px){
   .who2{display:none}
   .jump{top:94px}.jump a{padding:13px 10px 10px;font-size:15px}
   .ser,.ser:last-child{padding:44px 0 48px;scroll-margin-top:142px}
   .vids,.vids.w{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 12px}.tot .num{font-size:30px}.th::after{display:none}
 }
+@media(max-width:1200px){.who2{display:none}}
 
 /* 新企劃、轉盤 */
 .inner{padding:140px 0 96px}
