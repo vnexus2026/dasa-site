@@ -1,0 +1,108 @@
+"""每天從 YouTube 抓 Dasa 的教學影片和訂閱數，寫回網頁。
+用法：python tools/update.py          抓資料並更新
+      python tools/update.py render   只用現有資料重畫
+抓不到或數量異常時沿用上次的資料，不會把頁面清空。"""
+import html, json, os, re, sys, datetime
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CH = 'https://www.youtube.com/@ApexDasa'
+# 名稱、說明、播放清單、標題關鍵字（沒放進清單也會抓到）、橫式影片
+SERIES = [
+    ('class', 'APEX 小教室', '觀念先弄懂，槍法才有用', ['PLA6xc9SDrmzfdvnjKM7eV0HTT8iZdxlsl'], None),
+    ('fast', '頂獵速成班', '照順序看，一課一個重點', ['PLA6xc9SDrmzfCzjaqsV6y-04g_p2HDZ7U'], r'頂獵速成班'),
+    ('rat', '老六點位', '躲好，等人自己走過來', ['PLA6xc9SDrmzftJfJ-D0frgwPWCycpIg_P'], r'老六點位'),
+    ('path', '頂獵密道', '別人不知道的路，走起來最安心', [], r'頂獵密道'),
+    ('hero', '全角色幹話教學', '一句幹話教你玩一隻角色', ['PLA6xc9SDrmzdmXVNsriMFwuPoSvzYGgZF'], None),
+    ('tilt', '讓敵人隊友躁起來的一百式', '不一定會贏，但對面一定很躁', ['PLA6xc9SDrmzffXRb6XMsPAa1pZ5lOURjH'], r'躁起來的一百式'),
+    ('all', '教學大補帖', '武器、走位、技能，想到就翻一下', ['PLA6xc9SDrmzdm7uXwDZ2aBW6awvenfpfX', 'PLA6xc9SDrmzet5wW4dIJXMy30R_cB4UIW'], None),
+]
+DATA = os.path.join(ROOT, 'data', 'youtube.json')
+E = lambda t: html.escape(t, quote=True)
+
+def load():
+    try: return json.load(open(DATA, encoding='utf-8'))
+    except Exception: return {'series': {}, 'subs': 20500}
+
+def fetch(old):
+    import yt_dlp
+    opt = {'extract_flat': 'in_playlist', 'quiet': True, 'ignoreerrors': True, 'extractor_args': {'youtube': {'lang': ['zh-TW']}, 'youtubetab': {'skip': ['authcheck']}}}
+    def grab(url, end=None):
+        with yt_dlp.YoutubeDL({**opt, **({'playlistend': end} if end else {})}) as y: r = y.extract_info(url, download=False) or {}
+        out = []
+        for e in r.get('entries') or []:
+            if e and e.get('title') and not re.match(r'\[(Private|Deleted)', e['title']):
+                out.append({'id': e['id'], 't': e['title'], 'v': e.get('view_count'), 's': e.get('duration'), 'short': '/shorts/' in (e.get('url') or '')})
+        return out, r
+    new = {'series': {}, 'subs': old.get('subs', 20500)}
+    tabs = []
+    for tab, n in (('shorts', None if not old['series'] else 90), ('videos', None if not old['series'] else 40)):
+        got, info = grab(f'{CH}/{tab}', n); print(tab, len(got))
+        for g in got: g['short'] = tab == 'shorts'
+        tabs += got
+        if info.get('channel_follower_count'): new['subs'] = info['channel_follower_count']
+    if not tabs: raise SystemExit('頻道抓不到，這次先不更新')
+    known = {v['id']: v for v in tabs}
+    for key, name, _, lists, pat in SERIES:
+        was = {v['id']: v for v in old['series'].get(key, [])}; got = []
+        for p in lists:
+            try: got += grab('https://www.youtube.com/playlist?list=' + p)[0]
+            except Exception as x: print('清單失敗', p, x)
+        if len(got) < len(was) * .5: got = list(was.values()) + got
+        if pat: got += [v for v in tabs if re.search(pat, v['t'])] + (list(was.values()) if not lists else [])
+        seen, out = set(), []
+        for v in got:
+            if v['id'] in seen: continue
+            seen.add(v['id']); o, k = was.get(v['id'], {}), known.get(v['id'], {})
+            v = {**v, 'v': k.get('v') or v.get('v') or o.get('v'), 's': v.get('s') or k.get('s') or o.get('s')}
+            v['short'] = bool(k['short'] if k else v['short'] or o.get('short') or (v['s'] or 999) <= 60)
+            out.append(v)
+        new['series'][key] = out; print(name, len(out))
+    return new
+
+def clean(t):
+    t = re.sub(r'[#＃]\S+', '', t); t = re.sub(r'[｜|]\s*(APEX)?\s*(新手)?教學\s*$', '', t.strip())
+    return re.sub(r'\s+', ' ', t).strip(' ｜|-－') or 'Dasa 教學'
+def views(n): return '' if not n else f'{n/10000:.1f}'.replace('.0', '') + ' 萬觀看' if n >= 10000 else f'{n:,} 觀看'
+
+def render(data, root=ROOT):
+    page = os.path.join(root, 'apex', 'index.html'); s = open(page, encoding='utf-8').read()
+    used, secs, nav, items = set(), [], [], []
+    for key, name, note, _, _ in SERIES:
+        vs = [v for v in data['series'].get(key, []) if v['id'] not in used]
+        if not vs: continue
+        used |= {v['id'] for v in vs}; nav.append(f'<a href="#{key}">{E(name)}<small>{len(vs)}</small></a>'); body = ''
+        for wide in (True, False):
+            g = [v for v in vs if v['short'] != wide]
+            if not g: continue
+            cards = ''
+            for v in g:
+                t = clean(v['t']); u = ('https://www.youtube.com/shorts/' if v['short'] else 'https://www.youtube.com/watch?v=') + v['id']; items.append((t, u))
+                pic = f"https://i.ytimg.com/vi/{v['id']}/" + ('oar2.jpg' if v['short'] else 'mqdefault.jpg')
+                cards += f'<a href="{u}" data-v="{v["id"]}" title="{E(t)}" target="_blank" rel="noopener"><img src="{pic}" loading="lazy" alt=""><b>{E(t)}</b><small>{views(v.get("v"))}</small></a>\n'
+            lim = 8 if wide else 12
+            body += f'<div class="vids{" w" if wide else ""}">\n{cards}</div>' + (f'<button class="btn more" type="button">看全部 {len(g)} 支</button>' if len(g) > lim else '') + '\n'
+        secs.append(f'<div class="ser" id="{key}"><h2>{E(name)}</h2><p class="sub">{E(note)}</p>\n{body}</div>')
+    block = f'  <section class="sec" style="padding-bottom:0">\n    <div class="wrap">\n<div class="jump">{"".join(nav)}</div>\n' + '\n'.join(secs) + '\n    </div>\n  </section>\n'
+    ld = json.dumps({'@context': 'https://schema.org', '@type': 'ItemList', 'name': 'Dasa 的 APEX 教學影片', 'numberOfItems': len(items), 'itemListElement': [{'@type': 'ListItem', 'position': i + 1, 'name': t, 'url': u} for i, (t, u) in enumerate(items)]}, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
+    new = re.sub(r'<!--AUTO:list-->.*?<!--/AUTO:list-->', lambda m: f'<!--AUTO:list-->\n{block}<script type="application/ld+json">{ld}</script>\n<!--/AUTO:list-->', s, flags=re.S)
+    if new != s: open(page, 'w', encoding='utf-8').write(new)
+    return new != s, len(items)
+
+def subs(a, b, root=ROOT):
+    a, b = a // 100 * 100, b // 100 * 100
+    if a == b: return
+    for d, _, fs in os.walk(root):
+        if '.git' in d: continue
+        for f in fs:
+            if f in ('index.html', 'llms.txt'):
+                p = os.path.join(d, f); s = open(p, encoding='utf-8').read(); n = s.replace(f'{a:,}', f'{b:,}').replace(f'"userInteractionCount":{a},', f'"userInteractionCount":{b},')
+                if n != s: open(p, 'w', encoding='utf-8').write(n)
+
+if __name__ == '__main__':
+    old = load()
+    if 'render' in sys.argv: print(render(old)); sys.exit()
+    new = fetch(old); subs(old.get('subs', 20500), new['subs'])
+    os.makedirs(os.path.dirname(DATA), exist_ok=True); json.dump(new, open(DATA, 'w', encoding='utf-8'), ensure_ascii=False, indent=0)
+    changed, n = render(new); print('影片', n, '訂閱', new['subs'], '有更新' if changed else '沒有變化')
+    if [v['id'] for k in new['series'].values() for v in k] != [v['id'] for k in old['series'].values() for v in k]:
+        p = os.path.join(ROOT, 'sitemap.xml'); s = open(p).read()
+        open(p, 'w').write(re.sub(r'(/apex/</loc><lastmod>)[\d-]+', r'\g<1>' + datetime.date.today().isoformat(), s))

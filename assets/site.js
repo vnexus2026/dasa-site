@@ -444,3 +444,21 @@ const wheel = $('#disc') && (() => {
   return { draw, spin };
 })();
 if (!SOLO) show(location.hash.slice(1) || START_PAGE);
+
+/* APEX 教學：搜尋、展開、直接播放 */
+if ($('#find')) {
+  const sers = $$('.ser'), norm = t => t.toLowerCase().replace(/\s+/g, '');
+  $('#find').addEventListener('input', e => {
+    const q = norm(e.target.value); let n = 0; document.body.classList.toggle('finding', !!q);
+    sers.forEach(s => { let k = 0; s.querySelectorAll('.vids a').forEach(a => { a.hidden = q && !norm(a.title).includes(q); if (!a.hidden) k++; }); s.hidden = !k; n += k; });
+    $('#cnt').textContent = q ? (n ? `找到 ${n} 支` : '沒找到，換個字試試') : '';
+  });
+  $$('.more').forEach(b => b.onclick = () => { b.previousElementSibling.classList.add('all'); b.remove(); });
+  const box = $('#play'), tube = $('#tube');
+  $$('.vids a').forEach(a => a.addEventListener('click', e => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || !box.showModal) return;
+    e.preventDefault(); const f = el('iframe'); f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; f.allowFullscreen = true; f.referrerPolicy = 'strict-origin-when-cross-origin'; f.title = a.title;
+    f.src = `https://www.youtube-nocookie.com/embed/${a.dataset.v}?autoplay=1&playsinline=1&rel=0`; tube.className = a.closest('.w') ? '' : 'v'; tube.replaceChildren(f); $('#orig').href = a.href; box.showModal();
+  }));
+  $('#shut').onclick = () => box.close(); box.addEventListener('click', e => { if (e.target === box) box.close(); }); box.addEventListener('close', () => tube.replaceChildren());
+}

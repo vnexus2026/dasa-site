@@ -1,0 +1,26 @@
+name: 每天更新 YouTube 教學
+on:
+  schedule:
+    - cron: '20 20 * * *'   # 台灣時間每天 04:20
+  workflow_dispatch:
+  push:
+    paths: [tools/update.py, .github/workflows/youtube.yml]
+permissions:
+  contents: write
+  pages: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q -U yt-dlp && python tools/update.py
+      - name: 有變動才上線
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          git add -A
+          git diff --cached --quiet && exit 0
+          git -c user.name=Claude -c user.email=noreply@anthropic.com commit -qm "Update YouTube tutorials"
+          git pull -q --rebase && git push -q
+          gh api -X POST repos/${{ github.repository }}/pages/builds
