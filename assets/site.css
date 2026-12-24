@@ -249,6 +249,24 @@ td.num{font-size:36px;white-space:nowrap}
 .faq a{color:#fff;font-weight:700;text-decoration:underline;text-underline-offset:3px}
 .bhead .lead{font-size:20px;font-weight:700;margin-top:18px;max-width:38em}
 
+/* 工商頁深色版 */
+.txt{background:var(--ink);border-color:#3b475c;color:#fff}
+.txt:hover{border-color:#6b7a93}
+.txt::placeholder{color:#98a3b6}
+.chips span{background:var(--ink);border-color:#3b475c;color:#fff}
+.chips label:hover span{border-color:#fff}
+.chips input:checked+span{background:#fff;border-color:#fff;color:var(--ink)}
+.letter{background:var(--ink);color:#f4f6fa}
+.letter dl{color:var(--dim);border-color:var(--line)}
+.letter dd{color:#fff}
+.letter mark{background:var(--gold);color:var(--ink)}
+.letter p{color:var(--dim)}
+th,td{border-color:var(--line)}
+thead th{color:var(--dim);border-color:#fff}
+td.num{color:var(--gold)}
+.txt:focus{border-color:#fff}
+tbody tr{border-color:var(--line)!important}
+
 /* 新企劃、轉盤 */
 .inner{padding:140px 0 96px}
 .soon{margin:40px 0 36px}
