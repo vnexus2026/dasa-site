@@ -554,3 +554,23 @@ document.querySelectorAll('.nom').forEach(n => {
     })(0);
   }
 }
+
+/* 觀看數：首屏數字跑動；官網人次同一次瀏覽只算一次，超過門檻才顯示 */
+{
+  const VISITS_FROM = 10000, API = 'https://abacus.jasoncameron.dev', KEY = 'apexdasa.com/visits';
+  const up = (e, to) => {
+    const f = n => n.toLocaleString('en-US');
+    if (matchMedia('(prefers-reduced-motion:reduce)').matches) { e.textContent = f(to); return; }
+    const from = Math.round(to * .7); let t0;
+    requestAnimationFrame(function s(t) { t0 ??= t; const p = Math.min(1, (t - t0) / 1600); e.textContent = f(Math.round(from + (to - from) * (1 - (1 - p) ** 4))); if (p < 1) requestAnimationFrame(s); });
+  };
+  const box = document.querySelector('#visits');
+  document.querySelectorAll('[data-up]').forEach(e => up(e, +e.dataset.up));
+  if (location.hostname.endsWith('apexdasa.com') && !navigator.webdriver) {
+    let seen = false; try { seen = !!sessionStorage.getItem('dasa-visit'); } catch (_) {}
+    if (!seen || box) fetch(`${API}/${seen ? 'get' : 'hit'}/${KEY}`).then(r => r.ok ? r.json() : null).then(d => {
+      if (!d) return; try { sessionStorage.setItem('dasa-visit', '1'); } catch (_) {}
+      if (box && d.value >= VISITS_FROM) { box.hidden = false; up(box.querySelector('em'), d.value); }
+    }).catch(() => {});
+  }
+}

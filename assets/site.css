@@ -728,6 +728,14 @@ tbody tr{border-color:var(--line)!important}
 
 .asof{margin-top:16px;font-size:14px;color:var(--dim)}
 
+/* 首屏觀看數 */
+.seen{display:flex;gap:14px 40px;margin-top:22px}
+.hero .say .seen p{font-size:15px;font-weight:700;line-height:1.5;color:#e3e8f0}
+.seen b{display:block;font-size:40px;color:var(--gold)}
+.seen em{font-style:normal;font-variant-numeric:tabular-nums}
+.seen p+p{padding-left:40px;border-left:1px solid rgba(255,255,255,.28)}
+@media(max-width:760px){.seen{gap:10px 20px;margin-top:14px}.seen b{font-size:29px}.seen p+p{padding-left:20px}.hero .say .seen p{font-size:13px}.hero{--h:max(660px,min(100svh,860px))}}
+
 /* 新企劃、轉盤 */
 .inner{padding:140px 0 96px}
 .soon{margin:40px 0 36px}
