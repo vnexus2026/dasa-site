@@ -510,3 +510,24 @@ if (matchMedia('(hover:none)').matches) {
   const io = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('in', e.isIntersecting)), { rootMargin: '-22% 0px -22% 0px', threshold: .6 });
   document.querySelectorAll('.cases a').forEach(a => io.observe(a));
 }
+
+/* 排行榜：滑到哪一名，左邊大畫面就切過去；數字跑上去 */
+{
+  const box = document.querySelector('.rank');
+  if (box) {
+    const st = box.querySelector('.rkst'), pics = [...st.querySelectorAll('img')], rows = [...box.querySelectorAll('li')], em = st.querySelector('em'), calm2 = matchMedia('(prefers-reduced-motion:reduce)').matches;
+    let cur = 0, raf;
+    const run = to => { cancelAnimationFrame(raf); if (calm2) { em.textContent = to; return; } const t0 = performance.now(), from = Math.round(to * .55); (function f(t) { const p = Math.min(1, Math.max(0, (t - t0) / 600)); em.textContent = Math.round(from + (to - from) * (1 - (1 - p) ** 3)); if (p < 1) raf = requestAnimationFrame(f); })(t0); };
+    const show = k => {
+      if (k === cur) return;
+      pics.forEach((p, i) => { p.classList.toggle('was', i === cur); p.classList.toggle('on', i === k); }); rows.forEach((r, i) => r.classList.toggle('on', i === k)); cur = k;
+      const a = rows[k].querySelector('a'); st.href = a.href; st.querySelector('.no').textContent = k + 1; st.querySelector('strong').textContent = a.querySelector('.tt').textContent; run(parseFloat(a.querySelector('.vw').textContent));
+      st.classList.remove('go'); void st.offsetWidth; st.classList.add('go');
+    };
+    rows.forEach((r, k) => ['pointerenter', 'focusin'].forEach(ev => r.addEventListener(ev, e => { if (e.pointerType !== 'touch') show(k); })));
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { io.disconnect(); run(parseFloat(rows[cur].querySelector('.vw').textContent)); } }, { threshold: .4 }); io.observe(st);
+  }
+}
+
+/* 金老六獎：拆信封 */
+document.querySelectorAll('.env').forEach(b => b.addEventListener('click', () => b.setAttribute('aria-expanded', b.getAttribute('aria-expanded') !== 'true')));

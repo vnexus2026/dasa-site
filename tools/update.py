@@ -66,6 +66,17 @@ def clean(t, key=''):
     if key in ('fast', 'rat', 'path', 'tilt'): t = re.sub(r'^\s*【[^】]*】\s*', '', t) or t
     t = re.sub(r'[#＃]\S+', '', t); t = re.sub(r'[｜|]\s*(APEX)?\s*(新手)?教學\s*$', '', t.strip())
     return re.sub(r'\s+', ' ', t).strip(' ｜|-－') or 'Dasa 教學'
+CN = {c: i for i, c in enumerate('零一二三四五六七八九')}
+def num(t):
+    if t.isdigit(): return int(t)
+    a, x, b = t.partition('十')
+    return (CN.get(a, 1) if x else 0) * 10 + CN.get(b if x else a, 0)
+def split(t, key):
+    """把「老六點位第18集－斜坡老六」拆成集數 18 和「斜坡老六」"""
+    m = re.search(r'第\s*([0-9零一二三四五六七八九十]+)\s*[集式課]\s*[xX－–—-]?\s*', t)
+    if m and key in ('fast', 'rat', 'path', 'tilt'): return num(m[1]), t[m.end():].strip() or t
+    m = re.search(r'EP\s*0*(\d+)', t)
+    return (int(m[1]) if m else 0), t
 def views(n): return '' if not n else f'{n/10000:.1f}'.replace('.0', '') + ' 萬觀看' if n >= 10000 else f'{n:,} 觀看'
 
 def render(data, root=ROOT):
@@ -82,9 +93,10 @@ def render(data, root=ROOT):
             for v in g:
                 t = clean(v['t'], key); u = ('https://www.youtube.com/shorts/' if v['short'] else 'https://www.youtube.com/watch?v=') + v['id']; items.append((t, u))
                 pic = f"https://i.ytimg.com/vi/{v['id']}/" + ('oar2.jpg' if v['short'] else 'mqdefault.jpg')
-                cards += f'<a href="{u}" data-v="{v["id"]}" title="{E(t)}" target="_blank" rel="noopener"><span class="th"><img src="{pic}" loading="lazy" alt=""></span><b>{E(t)}</b><small>{views(v.get("v"))}</small></a>\n'
-            lim = 8 if wide else 12
-            body += f'<div class="vids{" w" if wide else ""}">\n{cards}</div>' + (f'<button class="btn more" type="button">看全部 {len(g)} 支</button>' if len(g) > lim else '') + '\n'
+                ep, st = split(t, key); plate = f'<i class="ep num">{ep}</i>' if ep else ''
+                cards += f'<a href="{u}" data-v="{v["id"]}" title="{E(t)}" target="_blank" rel="noopener"><span class="th"><img src="{pic}" loading="lazy" alt=""></span>{plate}<b>{E(st)}</b><small>{views(v.get("v"))}</small></a>\n'
+            lim = 9 if wide else 15 if len(g) >= 15 else 12
+            body += f'<div class="vids{" w" if wide else " big" if len(g) >= 15 else ""}">\n{cards}</div>' + (f'<button class="btn more" type="button">看全部 {len(g)} 支</button>' if len(g) > lim else '') + '\n'
         secs.append(f'<section class="ser" id="{key}"><div class="wrap"><div class="sh"><div><h2>{E(name)}</h2><p class="sub">{E(note)}</p></div><span class="tot"><b class="num">{len(vs)}</b> 支</span></div>\n{body}</div></section>')
     block = f'<nav class="jump" aria-label="教學分類"><div class="wrap">{"".join(nav)}</div></nav>\n' + '\n'.join(secs) + '\n'
     ld = json.dumps({'@context': 'https://schema.org', '@type': 'ItemList', 'name': 'Dasa 的 APEX 教學影片', 'numberOfItems': len(items), 'itemListElement': [{'@type': 'ListItem', 'position': i + 1, 'name': t, 'url': u} for i, (t, u) in enumerate(items)]}, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
