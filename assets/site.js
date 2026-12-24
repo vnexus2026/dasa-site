@@ -555,9 +555,9 @@ document.querySelectorAll('.nom').forEach(n => {
   }
 }
 
-/* 觀看數：首屏數字跑動；官網人次同一次瀏覽只算一次，超過門檻才顯示 */
+/* 觀看數：首屏數字跑動；官網人次同一次瀏覽只算一次；舊計數器 2026/8 停用、數字讀不回，8000 是本人給的約略起點 */
 {
-  const VISITS_FROM = 10000, API = 'https://abacus.jasoncameron.dev', KEY = 'apexdasa.com/visits';
+  const VISITS_BASE = 8000, API = 'https://abacus.jasoncameron.dev', KEY = 'apexdasa.com/visits';
   const up = (e, to) => {
     const f = n => n.toLocaleString('en-US');
     if (matchMedia('(prefers-reduced-motion:reduce)').matches) { e.textContent = f(to); return; }
@@ -570,7 +570,7 @@ document.querySelectorAll('.nom').forEach(n => {
     let seen = false; try { seen = !!sessionStorage.getItem('dasa-visit'); } catch (_) {}
     if (!seen || box) fetch(`${API}/${seen ? 'get' : 'hit'}/${KEY}`).then(r => r.ok ? r.json() : null).then(d => {
       if (!d) return; try { sessionStorage.setItem('dasa-visit', '1'); } catch (_) {}
-      if (box && d.value >= VISITS_FROM) { box.hidden = false; up(box.querySelector('em'), d.value); }
+      if (box) { box.hidden = false; up(box.querySelector('em'), VISITS_BASE + d.value); }
     }).catch(() => {});
   }
 }
