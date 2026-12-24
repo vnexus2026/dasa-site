@@ -504,3 +504,9 @@ document.querySelectorAll('dl.faq').forEach((dl, n) => {
 
 /* Dasa是誰：滑到哪個遊戲就展開哪個 */
 document.querySelectorAll('.games li').forEach((li, i, all) => ['pointerenter', 'focusin'].forEach(ev => li.addEventListener(ev, () => all.forEach(x => x.classList.toggle('on', x === li)))));
+
+/* 案例卡：觸控裝置沒有滑鼠，捲到就滑出來 */
+if (matchMedia('(hover:none)').matches) {
+  const io = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('in', e.isIntersecting)), { rootMargin: '-22% 0px -22% 0px', threshold: .6 });
+  document.querySelectorAll('.cases a').forEach(a => io.observe(a));
+}
