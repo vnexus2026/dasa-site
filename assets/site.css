@@ -267,6 +267,14 @@ td.num{color:var(--gold)}
 .txt:focus{border-color:#fff}
 tbody tr{border-color:var(--line)!important}
 
+/* 首頁按鈕：滑過去變平台色 */
+@media(hover:hover){
+  .say .btn[href*="youtube"]:hover{background:#f00;border-color:#f00;color:#fff}
+  .say .btn[href*="twitch"]:hover{background:#9146ff;border-color:#9146ff;color:#fff}
+}
+.say .btn[href*="youtube"]:focus-visible{background:#f00;border-color:#f00;color:#fff}
+.say .btn[href*="twitch"]:focus-visible{background:#9146ff;border-color:#9146ff;color:#fff}
+
 /* 新企劃、轉盤 */
 .inner{padding:140px 0 96px}
 .soon{margin:40px 0 36px}
