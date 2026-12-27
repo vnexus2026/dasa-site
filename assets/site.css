@@ -751,8 +751,8 @@ tbody tr{border-color:var(--line)!important}
 @media(prefers-reduced-motion:reduce){#dust{display:none}.gtro img,.gtt,.gwin.on b{animation:none}}
 
 /* 電競周邊工商頁 */
-#p-gear .faq.md .k,#p-games .faq.md .k{font-size:clamp(26px,2.6vw,34px);margin-bottom:12px}
-#p-gear .kit .btn:not(.w),#p-games .kit .btn:not(.w){border-color:#fff;color:#fff}
+#p-gear .faq.md .k,#p-vtuber .faq.md .k,#p-games .faq.md .k{font-size:clamp(26px,2.6vw,34px);margin-bottom:12px}
+#p-gear .kit .btn:not(.w),#p-vtuber .kit .btn:not(.w),#p-games .kit .btn:not(.w){border-color:#fff;color:#fff}
 .g3 thead th:nth-child(1){width:23%!important}.g3 thead th:nth-child(2){width:42%!important}.g3 thead th:nth-child(3){width:auto!important}
 .g3 td b{color:var(--gold)}.g3 tbody th,.g3 tbody td{height:74px}
 @media(max-width:760px){.g3 tbody tr{display:block}.g3 tbody td{display:block;margin-top:4px}.g3 tbody th,.g3 tbody td{height:auto}}
@@ -825,6 +825,15 @@ footer p a{display:inline-block;padding:9px 2px}
 
 /* 平板直拿：標語不掉字、開台時間不黏在一起、平台名稱和數字拉開 */
 @media(min-width:761px) and (max-width:1000px){.hero .say>p:first-child{font-size:min(20px,1.98vw)}.bar span{font-size:14px}.bar small{font-size:13px}thead th:nth-child(1){width:18%}thead th:nth-child(3){width:31%}}
+
+/* 業配指南流程 */
+.vstep{list-style:none;counter-reset:v;margin:28px 0 0;padding:0;max-width:900px}
+.vstep li{counter-increment:v;position:relative;padding:0 0 30px 76px}
+.vstep li::before{content:counter(v);position:absolute;left:0;top:0;width:48px;height:48px;display:grid;place-items:center;background:var(--red);color:#fff;font:400 24px/1 Anton,sans-serif}
+.vstep li:not(:last-child)::after{content:"";position:absolute;left:23px;top:48px;bottom:0;width:2px;background:var(--red);opacity:.5}
+.vstep h3{font-size:24px;line-height:48px}
+.vstep p{margin:0;font-size:18px;line-height:1.7}
+@media(max-width:760px){.vstep li{padding-left:62px}.vstep h3{font-size:22px}.vstep p{font-size:17px}}
 
 /* 新企劃、轉盤 */
 .inner{padding:140px 0 96px}
