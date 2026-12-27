@@ -383,12 +383,12 @@ $$('[data-chips]').forEach(box => {
 const brief = $('#brief');
 if (brief) {
 function writeLetter() {
-  const f = new FormData(brief), who = (f.get('who') || '').trim(), what = f.get('what'), how = f.getAll('how'), date = f.get('date'), more = (f.get('more') || '').trim();
+  const f = new FormData(brief), who = (f.get('who') || '').trim(), what = f.get('what'), how = f.getAll('how'), date = f.get('date'), more = (f.get('more') || '').trim(), from = f.get('src');
   const ask = how.filter(h => h !== '想聽Dasa建議');
   const parts = [
     'Hi Dasa，\n\n我們是', [who || '（品牌名稱）', !who], '，想推廣', [what === '其他' ? '我們的產品' : what || '（產品類型）', !what],
     '，', ask.length ? '想跟你合作' : how.length ? '' : '想跟你合作', ask.length ? [ask.join('、'), false] : how.length ? '合作方式想聽聽你的建議' : ['（合作方式）', true],
-    ask.length && how.length > ask.length ? '，也想聽聽你的建議' : '', '。\n預計上線時間：', [date || '（時間）', !date], more ? '\n\n' + more : '', '\n\n方便的話請提供報價和檔期，謝謝！'
+    ask.length && how.length > ask.length ? '，也想聽聽你的建議' : '', '。\n預計上線時間：', [date || '（時間）', !date], more ? '\n\n' + more : '', from ? `\n\n從哪裡找到你：${from}` : '', '\n\n方便的話請提供報價和檔期，謝謝！'
   ];
   const subject = `合作邀約：${who || '（品牌名稱）'} × Dasa`, body = parts.map(p => Array.isArray(p) ? p[0] : p).join('');
   $('#subj').textContent = subject;

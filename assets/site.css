@@ -751,8 +751,8 @@ tbody tr{border-color:var(--line)!important}
 @media(prefers-reduced-motion:reduce){#dust{display:none}.gtro img,.gtt,.gwin.on b{animation:none}}
 
 /* 電競周邊工商頁 */
-#p-gear .faq.md .k{font-size:clamp(26px,2.6vw,34px);margin-bottom:12px}
-#p-gear .kit .btn:not(.w){border-color:#fff;color:#fff}
+#p-gear .faq.md .k,#p-games .faq.md .k{font-size:clamp(26px,2.6vw,34px);margin-bottom:12px}
+#p-gear .kit .btn:not(.w),#p-games .kit .btn:not(.w){border-color:#fff;color:#fff}
 .g3 thead th:nth-child(1){width:23%!important}.g3 thead th:nth-child(2){width:42%!important}.g3 thead th:nth-child(3){width:auto!important}
 .g3 td b{color:var(--gold)}.g3 tbody th,.g3 tbody td{height:74px}
 @media(max-width:760px){.g3 tbody tr{display:block}.g3 tbody td{display:block;margin-top:4px}.g3 tbody th,.g3 tbody td{height:auto}}
