@@ -63,9 +63,18 @@ def fetch(old):
         new['series'][key] = out; print(name, len(out))
     try: ops = grab('https://www.youtube.com/playlist?list=' + OPLIST)[0]
     except Exception as x: print('OP 清單失敗', x); ops = []
-    new['op'] = max([old.get('op') or {'n': 0, 'id': ''}] + [{'n': int(m[1]), 'id': v['id']} for v in ops + tabs if (m := re.match(r'\s*(?:【[^】]*?)?OP\s*0*(\d{1,3})(?!\d)', v['t']))], key=lambda o: o['n'])
+    new['op'] = pick_op(old.get('op') or {'n': 9, 'id': 'hE6eaTwBVek'}, ops, tabs)
     print('最新 OP', new['op'])
     return new
+
+def pick_op(cur, ops, tabs):
+    """一集一集往上加。清單外的影片標題要是「OP10｜…Dasa」或「【開台白給OP10】」，避免抓到航海王卡包 OP15"""
+    n = lambda t: int((re.match(r'\s*(?:【開台白給)?OP\s*0*(\d{1,3})(?!\d)', t) or [0, 0])[1])
+    own = [v for v in tabs if re.match(r'\s*(OP\s*\d+\s*[｜|]|【開台白給OP)', v['t']) and 'Dasa' in v['t'] and not re.search('航海王|海賊王|卡|抽|包', v['t'])]
+    while True:
+        hit = next((v for v in ops + own if n(v['t']) == cur['n'] + 1), None)
+        if not hit: return cur
+        cur = {'n': cur['n'] + 1, 'id': hit['id']}
 
 def op(data, root=ROOT):
     """首頁「觀看最新OP」按鈕：集數比現在大才換"""
