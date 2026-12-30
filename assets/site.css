@@ -834,6 +834,11 @@ footer p a{display:inline-block;padding:9px 2px}
 .vstep h3{font-size:24px;line-height:48px}
 .vstep p{margin:0;font-size:18px;line-height:1.7}
 @media(max-width:760px){.vstep li{padding-left:62px}.vstep h3{font-size:22px}.vstep p{font-size:17px}}
+/* 首屏按鈕：YouTube 一整排，其餘三顆並排不斷字 */
+.hero .say .cta .btn.w{flex:1 1 100%}
+.hero .say .cta .btn:not(.w){flex:1 1 auto;white-space:nowrap;padding-inline:12px}
+@media(max-width:1000px){.hero .say .cta .btn:not(.w){padding-inline:6px;font-size:16px;gap:6px;min-height:50px}.hero .say .cta{gap:10px}}
+@media(max-width:380px){.hero .say .cta .btn:not(.w){font-size:15px;padding-inline:4px}.hero .say .cta{gap:8px}}
 
 /* 新企劃、轉盤 */
 .inner{padding:140px 0 96px}

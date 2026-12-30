@@ -15,6 +15,7 @@ SERIES = [
     ('tilt', '讓敵人隊友躁起來的一百式', '不一定會贏，但對面一定很躁', ['PLA6xc9SDrmzffXRb6XMsPAa1pZ5lOURjH'], r'躁起來的一百式'),
     ('all', '教學大補帖', '武器、走位、技能，想到就翻一下', ['PLA6xc9SDrmzdm7uXwDZ2aBW6awvenfpfX', 'PLA6xc9SDrmzet5wW4dIJXMy30R_cB4UIW'], None),
 ]
+OPLIST = 'PLA6xc9SDrmzeiCfGR_dEkNpf0ral0P0yZ'  # Dasa直播開場OP
 DATA = os.path.join(ROOT, 'data', 'youtube.json')
 E = lambda t: html.escape(t, quote=True)
 
@@ -60,7 +61,17 @@ def fetch(old):
             out.append(v)
         if key == 'fast': out.sort(key=lambda v: '一二三四五六七八九十'.find((re.search(r'第(.)課', v['t']) or ['', '十'])[1]))
         new['series'][key] = out; print(name, len(out))
+    try: ops = grab('https://www.youtube.com/playlist?list=' + OPLIST)[0]
+    except Exception as x: print('OP 清單失敗', x); ops = []
+    new['op'] = max([old.get('op') or {'n': 0, 'id': ''}] + [{'n': int(m[1]), 'id': v['id']} for v in ops + tabs if (m := re.match(r'\s*(?:【[^】]*?)?OP\s*0*(\d{1,3})(?!\d)', v['t']))], key=lambda o: o['n'])
+    print('最新 OP', new['op'])
     return new
+
+def op(data, root=ROOT):
+    """首頁「觀看最新OP」按鈕：集數比現在大才換"""
+    o = data.get('op') or {}; p = os.path.join(root, 'index.html'); s = open(p, encoding='utf-8').read()
+    m = re.search(r'data-op="(\d+)" href="https://www\.youtube\.com/watch\?v=[\w-]{11}"', s)
+    if m and o.get('id') and o['n'] > int(m[1]): open(p, 'w', encoding='utf-8').write(s.replace(m[0], f'data-op="{o["n"]}" href="https://www.youtube.com/watch?v={o["id"]}"'))
 
 def clean(t, key=''):
     if key in ('fast', 'rat', 'path', 'tilt'): t = re.sub(r'^\s*【[^】]*】\s*', '', t) or t
@@ -119,7 +130,7 @@ if __name__ == '__main__':
     if 'render' in sys.argv: print(render(old)); sys.exit()
     new = fetch(old); subs(old.get('subs', 20500), new['subs'])
     os.makedirs(os.path.dirname(DATA), exist_ok=True); json.dump(new, open(DATA, 'w', encoding='utf-8'), ensure_ascii=False, indent=0)
-    changed, n = render(new); print('影片', n, '訂閱', new['subs'], '有更新' if changed else '沒有變化')
+    op(new); changed, n = render(new); print('影片', n, '訂閱', new['subs'], '有更新' if changed else '沒有變化')
     if [v['id'] for k in new['series'].values() for v in k] != [v['id'] for k in old['series'].values() for v in k]:
         p = os.path.join(ROOT, 'sitemap.xml'); s = open(p).read()
         open(p, 'w').write(re.sub(r'(/apex/</loc><lastmod>)[\d-]+', r'\g<1>' + datetime.date.today().isoformat(), s))
